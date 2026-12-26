@@ -8,7 +8,7 @@
 
 ### Windows 실행 패키지
 
-`p201-studio-engine-windows-v0.4.0.zip`을 **먼저 압축 해제**하고 `P201-Studio.exe`를 실행하세요. Python이나 GPU 없이 Mock/Manual 기능을 사용합니다. 자동으로 열린 브라우저에서 `http://127.0.0.1:8201`을 사용합니다. 콘솔을 닫으면 서버가 종료됩니다.
+`p201-studio-engine-windows-v0.5.0.zip`을 **먼저 압축 해제**하고 `P201-Studio.exe`를 실행하세요. Python이나 GPU 없이 Mock/Manual 기능을 사용합니다. 자동으로 열린 브라우저에서 `http://127.0.0.1:8201`을 사용합니다. 콘솔을 닫으면 서버가 종료됩니다.
 
 프로그램 옆 `data/`가 데이터 폴더입니다. 프로그램 폴더는 문서 등 쓰기 가능한 위치에 두세요. 업데이트 전에 프로젝트 ZIP을 내보내거나 프로그램 종료 후 `data/` 전체를 복사하세요. `_internal/`을 삭제하거나 EXE만 따로 옮기면 안 됩니다.
 
@@ -23,7 +23,7 @@ cd p201-studio-engine
 
 위 GitHub 주소는 예시입니다. 이 저장소는 로컬에 준비되며 원격 업로드는 별도로 진행합니다. ZIP 사용 시 압축을 푼 프로젝트 폴더에서 다음을 실행합니다.
 
-함께 제공되는 Git bundle은 원격 저장소 없이 clone할 수 있습니다: `git clone /path/to/p201-studio-engine-v0.4.0.bundle p201-studio-engine`. 이후 본인의 GitHub 저장소 주소를 origin으로 설정하면 됩니다.
+함께 제공되는 Git bundle은 원격 저장소 없이 clone할 수 있습니다: `git clone /path/to/p201-studio-engine-v0.5.0.bundle p201-studio-engine`. 이후 본인의 GitHub 저장소 주소를 origin으로 설정하면 됩니다.
 
 Windows: `Run-P201.bat`를 더블클릭합니다. 첫 실행에는 인터넷으로 의존성을 설치합니다.
 
@@ -65,7 +65,7 @@ p201
 | Persistence | SQLite, 버전 이력, 이전 버전 복원, 수정 충돌 감지 |
 | Assets | 캐릭터, 공간, 스타일, 소품, 오디오, 워크플로, 3D 메타데이터와 파일 참조 |
 | Style | Studio → Project → Sequence → Scene → 명시적 Style asset → Shot 상속 |
-| Planner | 문단·장면 제목·문장 기반 규칙 분석, 미리보기 후 추가 |
+| Planner | 규칙 기반 또는 선택형 Chat Completions 연결, 검증된 미리보기 후 추가 |
 | Prompt compiler | 캐릭터·공간·카메라·조명·스타일 결합, 시드와 프롬프트 이력 |
 | Router | 조건에 따라 T2V / I2V / 3D-guided / V2V / CG 권고 |
 | Adapters | Mock PNG / Manual 가져오기 / ComfyUI HTTP API / 선택형 Blender previs |
@@ -77,7 +77,7 @@ p201
 | Timeline | 클립 순서·인점·길이·테이크 선택, 오디오 배치·트림·게인·페이드 |
 | Export | JSON, 미디어 포함 ZIP, OpenTimelineIO, FFmpeg MP4 및 등록 오디오 믹스 |
 
-**외부 클라우드 모델, LLM 플래너, 음성·음악 생성, 얼굴 유사도·시간 일관성 AI 평가, 팀 로그인·동기화, 최종 마스터 납품은 미구현**입니다. 관련 데이터 필드가 존재하는 것과 해당 기능의 실행을 구분합니다. 모델 조건 지원과 편집기 호환성은 사용하는 환경에서 확인해야 합니다.
+**클라우드 영상 모델, 음성·음악 생성, 얼굴 유사도·시간 일관성 AI 평가, 팀 로그인·동기화, 최종 마스터 납품은 미구현**입니다. 관련 데이터 필드가 존재하는 것과 해당 기능의 실행을 구분합니다. 모델 조건 지원과 편집기 호환성은 사용하는 환경에서 확인해야 합니다.
 
 기술 검사는 실제 파일 규격과 첫 프레임 읽기 결과를 표시하며, 전체 영상의 손상 여부나 인물·스타일·시간 일관성을 보증하지 않습니다. 경고가 있어도 최종 선택은 감독이 합니다. 재시도는 원래 입력 스냅샷과 시드를 사용해 새 실행 이력을 만듭니다. 외부 생성 재시도에는 샷 승인이 필요하며 서비스 비용이 다시 발생할 수 있습니다.
 
@@ -109,6 +109,8 @@ python scripts/package_source.py
 python scripts/build_windows.py
 ```
 
+LLM 서버 연결과 전송·검증 범위는 [플래너 안내](docs/PLANNER.md)를 참고하세요. 실제 모델 서버는 계약 테스트 외에 연결 검증 전입니다.
+
 Blender의 설치 조건·지원 범위와 다른 컴퓨터 실행은 [Blender 안내](docs/BLENDER.md)를 참고하세요. 프로토콜 1.0 자료는 1.1로 자동 업그레이드하며 새 자료는 새 앱 버전에서 여세요.
 
 API 문서: 실행 중인 앱의 `/docs`. 프로토콜: `/api/schemas`. 예제 데이터: [examples/obliviate.json](examples/obliviate.json).
@@ -122,5 +124,3 @@ API 문서: 실행 중인 앱의 `/docs`. 프로토콜: `/api/schemas`. 예제 �
 프리뷰는 **1280×720**, 타임라인 FPS를 사용합니다. 샷의 화면비·렌즈·길이 값은 연출 의도이며 모델의 물리적 정확도를 보장하지 않습니다. 등록된 오디오는 트림·게인·페이드를 반영해 AAC stereo로 믹싱하며, 오디오가 없으면 무음입니다. 자세한 사용법은 [오디오 안내](docs/AUDIO.md)를 참고하세요.
 
 코드는 [MIT License](LICENSE), 의존성은 [제3자 고지](THIRD_PARTY_NOTICES.md)를 따릅니다. 사용자 미디어와 자산의 권리는 원권리자에게 있습니다.
-
-

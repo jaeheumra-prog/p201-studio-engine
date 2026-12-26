@@ -74,3 +74,14 @@
 - 이번 UI 브라우저 재검증은 도구의 requirements 읽기 오류로 진행 불가. API/실행파일 검증과 UI 구문 검사만 수행한 범위를 구분할 것. v0.3까지의 실제 Chrome 검증은 이전 기록 참조.
 - C: 공간 부족으로 첫 v0.4 패키지 빌드 중단. 자동 승인 검토가 임시 폴더 삭제를 차단해 삭제하지 않음. 재생성 가능한 구버전 빌드 폴더 7개를 D:/Codex-P201-work/2026-12-26-p201/로 이동해 약 1GB 확보 후 재빌드·실행파일 검증 성공. 사용자 파일/최종 ZIP은 이동하지 않음.
 - 개발 서버는 port 8201, work/ui-data, 마지막 PID 6700 / exec session 95957. 새 소스 반영 시 재시작할 것.
+
+### 19:48 KST v0.5.0
+- 선택형 Chat Completions 호환 LLM planner 인터페이스 추가. 서버/모델/토큰 필드/JSON mode/시간 제한 설정, 환경변수 이름으로만 인증. 실제 서버/키/모델을 추측하거나 유료 호출하지 않음. 검증은 실제 로컬 HTTP 계약 서버이며 모델 추론 품질은 미검증.
+- 전송 항목을 UI에서 확인한 뒤 호출. 설정 확인 토큰이 달라지면 거절. 시나리오/세계관/스타일과 캐릭터·공간 텍스트만 전달하며 파일/미디어/키는 전달하지 않음. 1 MiB 응답 상한과 총 시간 제한, 리디렉션 차단, 자동 재시도 없음, 오류 본문 미노출.
+- 최대 20장면/100샷 JSON draft를 검증하고 서버가 production ID 발급. 기존 자산 ID/종류 검증. 네트워크 대기는 프로젝트 lock 밖에서 처리하고 응답 후 revision 재검사. 요청 중 편집한 텍스트/화면 변경을 UI에서 보존하도록 방어.
+- 프로젝트당 마지막 성공 미리보기 1개를 저장. 적용 시 같은 preview ID를 사용하며 모델을 재호출하지 않음. stale/교체/중복 적용 방지. 승인한 초안·시나리오·기준 revision·모델·실제 보고된 usage를 workflow JSON 자산에 저장해 ZIP과 함께 보존. API 설정/키는 프로젝트 ZIP에 포함하지 않음.
+- 44 tests passed, ruff/JS 구문 검사 통과. HTTP 요청/응답·인증 헤더·잘못된 ID·잘린 응답·거절·크기/시간 초과·설정 변경·동시 수정·미리보기 대체/중복 적용 검증. httpx TestClient deprecation 경고 1건은 기존과 동일.
+- Chrome 도구가 복구되어 실제 UI 검증: Planner validation 프로젝트에서 원본 테스트 시나리오 2샷/3초 미리보기→저장된 초안 적용→Planning record 파일 보기 확인. 연결 설정 UI와 Blender 5.1 설치 확인 동작 확인. Console error 없음. LLM 모델 호출은 UI에서 수행하지 않았음.
+- 최종 Windows build work/windows-v050-final/P201-Studio. 독립 EXE에서 실제 로컬 플래너 HTTP 계약/한 번 호출 후 정확한 적용/기록 파일 보존, Mock/리뷰/QC/AAC/OTIO/ZIP복원/내장FFmpeg와 실제 외부 Blender 렌더 모두 통과(work/frozen-v050-release-smoke/result.json). 실행 패키지의 v0.5 표시도 반영.
+- docs/PLANNER.md에 설정·전송 항목·사용 제한·API/서버 호환성 문서화. 프로토콜은 1.1 유지, core JSON Schema 15종과 별도 planner schema API 제공.
+- 개발 서버 port 8201, work/ui-data, 마지막 PID 30156 / exec session 90242. 이 프로세스 시작 뒤 Python 변경(빈 시나리오 방어)이 있어 다음 서버 작업 전 재시작할 것. 정적 파일은 즉시 반영됨.

@@ -6,7 +6,7 @@ import os
 import zipfile
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 from urllib.parse import urlparse
 
 import httpx
@@ -45,6 +45,7 @@ from .models import (
     now,
     uid,
 )
+from .planner import PlannerConfig, PlannerDraft, config_token, plan_with_llm, request_json
 from .qc import inspect_media
 from .store import ConflictError, Store
 
@@ -59,6 +60,9 @@ class PlanRequest(Protocol):
     shot_seconds: float = Field(default=4, gt=0, le=120)
     apply: bool = False
     revision: int = Field(ge=1)
+    planner: Literal["baseline", "llm"] = "baseline"
+    allow_external: bool = False
+    planner_config_token: str | None = None
 
 
 class GenerateRequest(Protocol):
@@ -421,17 +425,115 @@ def create_app(data_dir: Path | None = None):
             return store.restore(project_id, revision)
 
     @app.post("/api/projects/{project_id}/plan")
-    def plan(project_id: str, body: PlanRequest):
+    async def plan(project_id: str, body: PlanRequest):
         with store.lock:
             p = checked_project(project_id, body.revision)
+        if body.planner == "llm":
+            if body.apply:
+                raise ValueError("Preview the LLM draft and apply its preview ID; do not generate it twice")
+            if not body.allow_external:
+                raise ValueError("Confirm sending this script and project text to the configured planner")
+            config = PlannerConfig.model_validate(store.setting("planner", PlannerConfig().model_dump()))
+            if body.planner_config_token != config_token(config):
+                raise ConflictError("Planner settings changed. Review the destination and try again.")
+            result = await plan_with_llm(p, body.script, body.shot_seconds, config)
+        else:
             result = plan_script(p, body.script, body.shot_seconds)
+        with store.lock:
+            p = checked_project(project_id, body.revision)
             if body.apply:
                 p.script = body.script
                 p.sequences += [SequenceSpec.model_validate(v) for v in result["sequences"]]
                 p.scenes += [SceneSpec.model_validate(v) for v in result["scenes"]]
                 p.shots += [ShotSpec.model_validate(v) for v in result["shots"]]
                 result["project"] = store.save(p)
+            else:
+                result["preview_id"] = uid("PLAN")
+                store.set_setting(
+                    "plan_preview:" + project_id,
+                    {
+                        "preview_id": result["preview_id"],
+                        "revision": p.revision,
+                        "script": body.script,
+                        "result": result,
+                        "created_at": now(),
+                    },
+                )
             return result
+
+    @app.post("/api/projects/{project_id}/plan/previews/{preview_id}/apply")
+    def apply_plan_preview(project_id: str, preview_id: str, body: RevisionRequest):
+        with store.lock:
+            p = checked_project(project_id, body.revision)
+            preview = store.setting("plan_preview:" + project_id, None)
+            if not preview or preview["preview_id"] != preview_id:
+                raise ConflictError("This preview was replaced or already applied. Generate a new preview.")
+            if preview["revision"] != p.revision:
+                raise ConflictError("Project changed after planning. Generate a new preview.")
+            result = preview["result"]
+            p.script = preview["script"]
+            p.sequences += [SequenceSpec.model_validate(v) for v in result["sequences"]]
+            p.scenes += [SceneSpec.model_validate(v) for v in result["scenes"]]
+            p.shots += [ShotSpec.model_validate(v) for v in result["shots"]]
+            record = store.add_media(
+                preview_id + ".json",
+                json.dumps(
+                    {
+                        "format": "p201-planning-record-1",
+                        "created_at": preview["created_at"],
+                        "source_revision": preview["revision"],
+                        "script": preview["script"],
+                        "result": result,
+                    },
+                    ensure_ascii=False,
+                    indent=2,
+                ).encode("utf-8"),
+            )
+            p.assets.append(
+                AssetSpec(
+                    kind="workflow",
+                    name=("Planning record · " + result.get("model", result["planner"]))[:200],
+                    description="Accepted shot planning draft, source revision and reported token usage. Not an executable model workflow.",
+                    tags=["planning", result["planner"]],
+                    references=[record["id"]],
+                    reference_roles={record["id"]: "planning_record"},
+                )
+            )
+            saved = store.save(p)
+            store.set_setting("plan_preview:" + project_id, None)
+            return {"project": saved, "planner": result["planner"]}
+
+    @app.get("/api/settings/planner")
+    def get_planner():
+        config = PlannerConfig.model_validate(store.setting("planner", PlannerConfig().model_dump()))
+        return {
+            **config.model_dump(),
+            "key_ready": bool(os.environ.get(config.api_key_env)),
+            "config_token": config_token(config),
+        }
+
+    @app.get("/api/planner/schema")
+    def planner_schema():
+        return PlannerDraft.model_json_schema()
+
+    @app.put("/api/settings/planner")
+    def save_planner(body: PlannerConfig):
+        store.set_setting("planner", body.model_dump())
+        return body
+
+    @app.post("/api/settings/planner/test")
+    async def test_planner(body: PlannerConfig):
+        result = await request_json(body, "GET", "/models")
+        if not isinstance(result, dict) or not isinstance(result.get("data"), list):
+            raise ValueError("Planner models response needs a data array")  # noqa: TRY004
+        return {
+            "connected": True,
+            "models": [
+                item["id"][:200]
+                for item in result["data"][:100]
+                if isinstance(item, dict) and isinstance(item.get("id"), str)
+            ],
+        }
 
     @app.get("/api/projects/{project_id}/shots/{shot_id}/compile")
     def compile_shot(project_id: str, shot_id: str, adapter: str = "mock"):

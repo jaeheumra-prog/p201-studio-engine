@@ -353,7 +353,7 @@ function renderScript() {
       "시나리오에서 샷으로",
       "장면별 공백 또는 INT. / EXT. 제목을 기준으로 분리합니다.",
     ) +
-    `<div class="split"><div class="panel"><label for="script">시나리오</label><textarea id="script" style="min-height:430px" placeholder="EXT. LONDON ALLEY — NIGHT&#10;Fog drifts across the stones.">${esc(p.script)}</textarea><div class="actions" style="margin-top:16px"><button id="save-script">시나리오 저장</button><button id="plan-script" class="primary">샷 분해 미리보기 →</button></div></div><div><div class="panel"><div class="eyebrow">BASELINE PLANNER</div><h2>설계의 출발점</h2><p class="muted small">규칙 기반 분석으로 장면과 샷의 초안을 만듭니다. 문장 분리 결과를 확인하고 추가한 뒤 샷 보드에서 수정하세요.</p><label>기본 샷 길이 (초)</label><input id="shot-seconds" type="number" value="4" min="0.1" max="120" step="0.1"><div class="notice">LLM을 호출하지 않습니다. 새로운 시퀀스로 추가하며, 기존 샷을 덮어쓰지 않습니다.</div></div><div class="panel"><h3>장면 목록</h3>${p.scenes.map((s) => `<p class="small">${esc(s.title)}<br><span class="muted">${p.shots.filter((sh) => sh.scene_id === s.scene_id).length} shots</span></p>`).join("")}</div></div></div>`;
+    `<div class="split"><div class="panel"><label for="script">시나리오</label><textarea id="script" style="min-height:430px" placeholder="EXT. LONDON ALLEY — NIGHT&#10;Fog drifts across the stones.">${esc(p.script)}</textarea><div class="actions" style="margin-top:16px"><button id="save-script">시나리오 저장</button><button id="plan-script" class="primary">샷 분해 미리보기 →</button></div></div><div><div class="panel"><div class="eyebrow">BASELINE PLANNER</div><h2>설계의 출발점</h2><p class="muted small">규칙 기반 분석으로 장면과 샷의 초안을 만듭니다. 문장 분리 결과를 확인하고 추가한 뒤 샷 보드에서 수정하세요.</p><label>기본 샷 길이 (초)</label><input id="shot-seconds" type="number" value="4" min="0.1" max="120" step="0.1"><div class="notice">규칙 기반은 외부 호출 없이 동작합니다. 초안은 새 시퀀스로 추가하며 기존 샷을 보존합니다.</div></div><div class="panel"><h3>장면 목록</h3>${p.scenes.map((s) => `<p class="small">${esc(s.title)}<br><span class="muted">${p.shots.filter((sh) => sh.scene_id === s.scene_id).length} shots</span></p>`).join("")}</div></div></div>`;
   $("#content .page-top .actions").innerHTML =
     '<button id="manage-scenes">장면 / 시퀀스 관리</button>';
   bind("manage-scenes", async () => manageScenes());
@@ -362,22 +362,48 @@ function renderScript() {
     await saveProject();
   });
   bind("plan-script", async () => {
+    const planBase = `/api/projects/${p.project_id}`;
     const body = {
       script: $("#script").value,
       shot_seconds: Number($("#shot-seconds").value),
       revision: p.revision,
       apply: false,
+      planner: $("#planner-mode").value,
     };
-    const plan = await api(purl("/plan"), { method: "POST", body });
+    if (body.planner === "llm") {
+      const config = await api("/api/settings/planner");
+      if (!config.base_url || !config.model)
+        throw Error("연결 설정에서 LLM 서버 URL과 모델을 먼저 저장하세요");
+      if (
+        !confirm(
+          `시나리오, 프로젝트 제목·세계관·스타일, 캐릭터·공간 자산의 ID·이름·설명·상세 설정을 ${config.base_url} 의 ${config.model} 모델로 전송합니다. 서버의 사용 요금이 발생할 수 있습니다. 계속할까요?`,
+        )
+      )
+        return;
+      body.allow_external = true;
+      body.planner_config_token = config.config_token;
+    }
+    const plan = await api(planBase + "/plan", { method: "POST", body });
+    if (
+      state.project?.project_id !== p.project_id ||
+      state.tab !== "Script" ||
+      $("#script")?.value !== body.script
+    )
+      throw Error(
+        "분해 중 화면 또는 시나리오가 변경됐습니다. 현재 내용을 보존했습니다. 다시 미리보기 하세요.",
+      );
     modal(
-      `<h2>샷 분해 확인</h2><p class="muted small">${plan.scenes.length} 장면 · ${plan.shots.length} 샷을 새 시퀀스로 추가합니다.</p><div class="code">${esc(plan.shots.map((s, i) => `${String(i + 1).padStart(2, "0")}  ${s.camera.shot_size}  / ${s.duration}s\n${s.narrative_intent}`).join("\n\n"))}</div><div class="dialog-actions"><button data-close>취소</button><button class="primary" id="apply-plan">확인 후 추가</button></div>`,
+      `<h2>샷 분해 확인</h2><p class="muted small">${plan.scenes.length} 장면 · ${plan.shots.length} 샷을 새 시퀀스로 추가합니다. ${esc(plan.model || plan.planner)}</p><p class="field-help">${esc((plan.warnings || []).join(" · "))}${plan.usage?.total_tokens != null ? ` · ${plan.usage.total_tokens} tokens (서버 보고)` : ""}</p><div class="code">${esc(plan.shots.map((s, i) => `${String(i + 1).padStart(2, "0")}  ${s.camera.shot_size}  / ${s.duration}s\n${s.narrative_intent}`).join("\n\n"))}</div><div class="dialog-actions"><button data-close>취소</button><button class="primary" id="apply-plan">확인 후 추가</button></div>`,
     );
     $("#apply-plan").onclick = () =>
       action(async () => {
-        const result = await api(purl("/plan"), {
-          method: "POST",
-          body: { ...body, apply: true },
-        });
+        const result = await api(
+          planBase + `/plan/previews/${plan.preview_id}/apply`,
+          {
+            method: "POST",
+            body: { revision: body.revision },
+          },
+        );
         state.project = result.project;
         state.dirty = false;
         $("#dialog").close();
@@ -385,6 +411,10 @@ function renderScript() {
         toast("장면과 샷을 추가했습니다");
       });
   });
+  $("#shot-seconds").insertAdjacentHTML(
+    "afterend",
+    '<label for="planner-mode">분해 방식</label><select id="planner-mode"><option value="baseline">규칙 기반 · 로컬</option><option value="llm">LLM · 설정한 서버</option></select><p class="field-help">LLM은 연결 설정이 필요합니다. 전송 항목과 서버를 확인한 뒤 호출하며, 결과를 확인할 때 다시 호출하지 않습니다.</p>',
+  );
 }
 function renderAssets() {
   const p = state.project;
@@ -1042,7 +1072,7 @@ async function renderSettings() {
     page(
       "WORKSPACE / INTEGRATIONS",
       "모델이 바뀌어도, 제작은 이어집니다.",
-      "ComfyUI 워크플로와 선택적인 Blender 렌더를 연결합니다.",
+      "LLM 플래너, ComfyUI 워크플로와 선택형 Blender 렌더를 연결합니다.",
     ) +
     `<div class="panel"><div class="eyebrow">COMFYUI ADAPTER</div><label for="comfy-url">서버 URL</label><input id="comfy-url" value="${esc(config.base_url)}"><label for="comfy-workflow">API 형식 workflow JSON</label><textarea id="comfy-workflow" class="code" rows="12">${esc(JSON.stringify(config.workflow, null, 2))}</textarea><p class="field-help">ComfyUI에서 API 형식으로 내보낸 노드 그래프를 사용하세요. 모델 파일과 custom node는 ComfyUI에서 직접 설치합니다.</p><label for="comfy-bindings">입력 bindings JSON</label><textarea id="comfy-bindings" class="code" rows="8">${esc(
       JSON.stringify(
@@ -1055,7 +1085,7 @@ async function renderSettings() {
         null,
         2,
       ),
-    )}</textarea><p class="field-help">source: prompt, negative_prompt, seed, duration, fps, start_frame, end_frame, depth, pose, source_video. 이미지 조건은 media ID를 ComfyUI로 업로드합니다. 영상 입력은 해당 워크플로에서 수동으로 연결하세요.</p><div class="actions" style="margin-top:20px"><button class="primary" id="save-comfy">설정 저장</button><button id="test-comfy">연결 확인</button></div><div id="comfy-result"></div></div><div class="grid"><div class="panel"><h3>Mock adapter</h3><p class="muted small">GPU와 API 없이 제작 흐름을 검증합니다. 시드별 도형 스토리보드를 생성하며 AI 영상으로 표시하지 않습니다.</p></div><div class="panel"><h3>Manual adapter</h3><p class="muted small">API가 없는 서비스, Blender 렌더 또는 외부 제작 결과를 등록합니다. 실사용 모델 호출은 별도 서비스의 설치와 권한이 필요합니다.</p></div></div><div class="notice">이 앱은 개인용 로컬 워크스페이스입니다. 로그인이나 팀 권한 관리가 없으므로 인터넷에 직접 공개하지 마세요. 클라우드 API·음성 생성 연결은 아직 제공하지 않습니다.</div>`;
+    )}</textarea><p class="field-help">source: prompt, negative_prompt, seed, duration, fps, start_frame, end_frame, depth, pose, source_video. 이미지 조건은 media ID를 ComfyUI로 업로드합니다. 영상 입력은 해당 워크플로에서 수동으로 연결하세요.</p><div class="actions" style="margin-top:20px"><button class="primary" id="save-comfy">설정 저장</button><button id="test-comfy">연결 확인</button></div><div id="comfy-result"></div></div><div class="grid"><div class="panel"><h3>Mock adapter</h3><p class="muted small">GPU와 API 없이 제작 흐름을 검증합니다. 시드별 도형 스토리보드를 생성하며 AI 영상으로 표시하지 않습니다.</p></div><div class="panel"><h3>Manual adapter</h3><p class="muted small">API가 없는 서비스, Blender 렌더 또는 외부 제작 결과를 등록합니다. 실사용 모델 호출은 별도 서비스의 설치와 권한이 필요합니다.</p></div></div><div class="notice">이 앱은 개인용 로컬 워크스페이스입니다. 로그인이나 팀 권한 관리가 없으므로 인터넷에 직접 공개하지 마세요. LLM 텍스트 플래너 외의 클라우드 영상·음성 생성 연결은 아직 제공하지 않습니다.</div>`;
   bind("save-comfy", async () => {
     const workflow = JSON.parse($("#comfy-workflow").value),
       bindings = JSON.parse($("#comfy-bindings").value);
@@ -1077,6 +1107,41 @@ async function renderSettings() {
   });
   associateLabels($("#content"));
   renderBlenderSettings().catch((error) => toast(error.message, true));
+  renderPlannerSettings().catch((error) => toast(error.message, true));
+}
+
+async function renderPlannerSettings() {
+  const config = await api("/api/settings/planner");
+  if (state.tab !== "Settings" || $("#planner-settings")) return;
+  $("#content .page-top").insertAdjacentHTML(
+    "afterend",
+    `<section class="panel" id="planner-settings" data-settings-group="planner"><div class="eyebrow">OPTIONAL / LLM PLANNER</div><h2>시나리오에서 샷 초안으로</h2><p class="muted small">Chat Completions 호환 서버를 직접 지정합니다. 저장이나 모델 목록 확인으로 시나리오를 전송하지 않습니다.</p><label>API base URL (보통 /v1까지)</label><input id="planner-url" value="${esc(config.base_url)}" placeholder="http://127.0.0.1:1234/v1"><label>모델 ID</label><input id="planner-model" value="${esc(config.model)}"><label>API 키 환경변수 이름 (키 자체를 입력하지 마세요)</label><input id="planner-key-env" value="${esc(config.api_key_env)}"><p class="field-help">현재 설정된 환경변수: ${config.key_ready ? "존재함" : "없음 · 인증 없는 로컬 서버 가능"}. P201_로 시작하는 환경변수를 앱 실행 전에 설정합니다. 키는 브라우저·프로젝트·ZIP에 저장하지 않습니다.</p><div class="fields"><div><label>시간 제한 (초)</label><input id="planner-timeout" type="number" min="10" max="300" value="${config.timeout}"></div><div><label>출력 토큰 상한</label><input id="planner-tokens" type="number" min="256" max="16384" value="${config.max_tokens}"></div><div><label>토큰 필드</label><select id="planner-token-parameter">${["max_tokens", "max_completion_tokens"].map((key) => `<option ${config.token_parameter === key ? "selected" : ""}>${key}</option>`).join("")}</select></div><div><label>JSON mode</label><select id="planner-json"><option value="true" ${config.json_mode ? "selected" : ""}>json_object 전송</option><option value="false" ${!config.json_mode ? "selected" : ""}>프롬프트로만 요청</option></select></div></div><div class="actions" style="margin-top:18px"><button class="primary" id="save-planner">플래너 설정 저장</button><button id="test-planner">모델 목록 확인</button></div><p id="planner-result" class="field-help">실제 모델 서버는 별도 설치가 필요합니다. 서버별 JSON mode·토큰 필드 지원을 확인하세요.</p></section>`,
+  );
+  const values = () => ({
+    base_url: $("#planner-url").value.trim(),
+    model: $("#planner-model").value.trim(),
+    api_key_env: $("#planner-key-env").value.trim(),
+    timeout: Number($("#planner-timeout").value),
+    max_tokens: Number($("#planner-tokens").value),
+    token_parameter: $("#planner-token-parameter").value,
+    json_mode: $("#planner-json").value === "true",
+  });
+  bind("save-planner", async () => {
+    await api("/api/settings/planner", { method: "PUT", body: values() });
+    state.settingsDirty.delete("planner");
+    state.dirty = state.settingsDirty.size > 0;
+    toast("플래너 설정을 저장했습니다");
+  });
+  bind("test-planner", async () => {
+    const result = await api("/api/settings/planner/test", {
+      method: "POST",
+      body: values(),
+    });
+    $("#planner-result").textContent = result.models.length
+      ? `모델: ${result.models.join(", ")}`
+      : "연결됨 · 모델 목록이 비어 있습니다";
+  });
+  associateLabels($("#planner-settings"));
 }
 $("#new-project").onclick = () => leaveDraft(newProject);
 $("#import-project").onclick = () =>

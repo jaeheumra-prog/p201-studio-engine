@@ -12,6 +12,7 @@ import wave
 from pathlib import Path
 
 import httpx
+from planner_smoke import smoke_planner
 
 parser = argparse.ArgumentParser()
 parser.add_argument("executable", type=Path)
@@ -142,6 +143,7 @@ with tempfile.TemporaryDirectory(dir=args.work_dir) as directory:
                 mixed_info = client.get(f"/api/media/{mixed_file.json()['id']}/audio-info")
                 mixed_info.raise_for_status()
                 assert mixed_info.json()["codec"] == "aac"
+                planner_contract = smoke_planner(client, base)
                 blender_rendered = False
                 if args.blender:
                     config = {
@@ -178,6 +180,7 @@ with tempfile.TemporaryDirectory(dir=args.work_dir) as directory:
                     "take_approval": True,
                     "technical_qc": True,
                     "audio_mix_aac": True,
+                    "llm_planner_http_contract": planner_contract,
                     "portable_blender_job": True,
                     "actual_blender_render": blender_rendered if args.blender else None,
                     "otio": True,
