@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#101010" />
+    <title>P201 — Studio Engine</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <aside class="sidebar">
+      <a class="wordmark" href="/">P201<span>STUDIO ENGINE</span></a>
+      <div class="workspace-label">
+        PRODUCTION WORKSPACE <span class="live-dot"></span>
+      </div>
+      <label class="sr-only" for="project-select">프로젝트 선택</label>
+      <select id="project-select">
+        <option value="">프로젝트 선택</option>
+      </select>
+      <div class="project-actions">
+        <button id="new-project" class="quiet">＋ 새 프로젝트</button
+        ><button id="import-project" class="quiet">가져오기 ↗</button>
+      </div>
+      <nav id="navigation" aria-label="워크스페이스"></nav>
+      <div class="sidebar-bottom">
+        <div class="monogram">201</div>
+        <p>Build like an Engineer.<br />Keep feel the Artist.</p>
+        <div class="local-label">LOCAL WORKSPACE · v0.1</div>
+      </div>
+    </aside>
+    <div class="main-shell">
+      <header>
+        <div class="breadcrumb">
+          WORKSPACE <span>/</span> <span id="project-name">P201 STUDIO</span>
+        </div>
+        <div class="header-right">
+          <span id="save-state">로컬 저장</span
+          ><button id="reload" class="quiet" title="서버에서 다시 읽기">
+            ↻ 새로고침
+          </button>
+        </div>
+      </header>
+      <main id="content" tabindex="-1"></main>
+      <footer>
+        <span>P201 · ONE BEYOND.</span
+        ><span id="footer-detail">Creative direction stays with you.</span>
+      </footer>
+    </div>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <dialog id="dialog"><div id="dialog-body"></div></dialog>
+    <input type="file" id="project-file" accept=".json,.zip" hidden />
+  </body>
+</html>

@@ -1,0 +1,365 @@
+{
+  "$defs": {
+    "ActionSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "subject": {
+          "default": "",
+          "title": "Subject",
+          "type": "string"
+        },
+        "description": {
+          "default": "",
+          "title": "Description",
+          "type": "string"
+        },
+        "emotion": {
+          "default": "",
+          "title": "Emotion",
+          "type": "string"
+        }
+      },
+      "title": "ActionSpec",
+      "type": "object"
+    },
+    "CameraSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "shot_size": {
+          "default": "medium",
+          "title": "Shot Size",
+          "type": "string"
+        },
+        "focal_length_mm": {
+          "default": 50,
+          "exclusiveMinimum": 0,
+          "maximum": 2000,
+          "title": "Focal Length Mm",
+          "type": "number"
+        },
+        "movement": {
+          "default": "static",
+          "title": "Movement",
+          "type": "string"
+        },
+        "angle": {
+          "default": "eye_level",
+          "title": "Angle",
+          "type": "string"
+        }
+      },
+      "title": "CameraSpec",
+      "type": "object"
+    },
+    "LightingSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "key": {
+          "default": "",
+          "title": "Key",
+          "type": "string"
+        },
+        "fill": {
+          "default": "",
+          "title": "Fill",
+          "type": "string"
+        }
+      },
+      "title": "LightingSpec",
+      "type": "object"
+    },
+    "ReferenceSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "start_frame": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Start Frame"
+        },
+        "end_frame": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "End Frame"
+        },
+        "previous_shot": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Previous Shot"
+        },
+        "depth": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Depth"
+        },
+        "pose": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pose"
+        },
+        "source_video": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Source Video"
+        }
+      },
+      "title": "ReferenceSpec",
+      "type": "object"
+    },
+    "StyleSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "palette": {
+          "default": "",
+          "title": "Palette",
+          "type": "string"
+        },
+        "lighting": {
+          "default": "",
+          "title": "Lighting",
+          "type": "string"
+        },
+        "lens": {
+          "default": "",
+          "title": "Lens",
+          "type": "string"
+        },
+        "texture": {
+          "default": "",
+          "title": "Texture",
+          "type": "string"
+        },
+        "camera": {
+          "default": "",
+          "title": "Camera",
+          "type": "string"
+        },
+        "negative": {
+          "default": "",
+          "title": "Negative",
+          "type": "string"
+        }
+      },
+      "title": "StyleSpec",
+      "type": "object"
+    },
+    "WorkflowSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "workflow": {
+          "default": "text_to_video",
+          "enum": [
+            "text_to_video",
+            "image_to_video",
+            "3d_guided",
+            "video_to_video",
+            "conventional_cg"
+          ],
+          "title": "Workflow",
+          "type": "string"
+        },
+        "quality_profile": {
+          "default": "draft",
+          "enum": [
+            "draft",
+            "final"
+          ],
+          "title": "Quality Profile",
+          "type": "string"
+        },
+        "candidate_count": {
+          "default": 1,
+          "maximum": 8,
+          "minimum": 1,
+          "title": "Candidate Count",
+          "type": "integer"
+        },
+        "seed": {
+          "default": 201,
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "title": "Seed",
+          "type": "integer"
+        }
+      },
+      "title": "WorkflowSpec",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "shot_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$",
+      "title": "Shot Id",
+      "type": "string"
+    },
+    "scene_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$",
+      "title": "Scene Id",
+      "type": "string"
+    },
+    "title": {
+      "default": "Untitled shot",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    },
+    "duration": {
+      "default": 4,
+      "exclusiveMinimum": 0,
+      "maximum": 120,
+      "title": "Duration",
+      "type": "number"
+    },
+    "fps": {
+      "default": 24,
+      "maximum": 120,
+      "minimum": 1,
+      "title": "Fps",
+      "type": "integer"
+    },
+    "aspect_ratio": {
+      "default": "16:9",
+      "enum": [
+        "16:9",
+        "9:16",
+        "1:1",
+        "2.39:1",
+        "4:3"
+      ],
+      "title": "Aspect Ratio",
+      "type": "string"
+    },
+    "narrative_intent": {
+      "default": "",
+      "title": "Narrative Intent",
+      "type": "string"
+    },
+    "characters": {
+      "items": {
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$",
+        "type": "string"
+      },
+      "title": "Characters",
+      "type": "array"
+    },
+    "environment": {
+      "anyOf": [
+        {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Environment"
+    },
+    "style": {
+      "anyOf": [
+        {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Style"
+    },
+    "style_override": {
+      "$ref": "#/$defs/StyleSpec"
+    },
+    "action": {
+      "$ref": "#/$defs/ActionSpec"
+    },
+    "camera": {
+      "$ref": "#/$defs/CameraSpec"
+    },
+    "lighting": {
+      "$ref": "#/$defs/LightingSpec"
+    },
+    "references": {
+      "$ref": "#/$defs/ReferenceSpec"
+    },
+    "generation": {
+      "$ref": "#/$defs/WorkflowSpec"
+    },
+    "status": {
+      "default": "planned",
+      "enum": [
+        "planned",
+        "storyboard",
+        "approved",
+        "generating",
+        "review",
+        "final"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "approved_take_id": {
+      "anyOf": [
+        {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Approved Take Id"
+    }
+  },
+  "required": [
+    "scene_id"
+  ],
+  "title": "ShotSpec",
+  "type": "object"
+}

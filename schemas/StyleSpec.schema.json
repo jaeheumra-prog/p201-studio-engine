@@ -1,0 +1,37 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "palette": {
+      "default": "",
+      "title": "Palette",
+      "type": "string"
+    },
+    "lighting": {
+      "default": "",
+      "title": "Lighting",
+      "type": "string"
+    },
+    "lens": {
+      "default": "",
+      "title": "Lens",
+      "type": "string"
+    },
+    "texture": {
+      "default": "",
+      "title": "Texture",
+      "type": "string"
+    },
+    "camera": {
+      "default": "",
+      "title": "Camera",
+      "type": "string"
+    },
+    "negative": {
+      "default": "",
+      "title": "Negative",
+      "type": "string"
+    }
+  },
+  "title": "StyleSpec",
+  "type": "object"
+}

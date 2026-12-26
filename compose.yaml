@@ -1,0 +1,10 @@
+services:
+  studio:
+    build: .
+    ports:
+      - "127.0.0.1:8201:8201"
+    volumes:
+      - studio-data:/data
+    restart: unless-stopped
+volumes:
+  studio-data:

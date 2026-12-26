@@ -1,0 +1,59 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "review_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$",
+      "title": "Review Id",
+      "type": "string"
+    },
+    "shot_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$",
+      "title": "Shot Id",
+      "type": "string"
+    },
+    "take_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$",
+      "title": "Take Id",
+      "type": "string"
+    },
+    "decision": {
+      "enum": [
+        "approve",
+        "reject",
+        "revise"
+      ],
+      "title": "Decision",
+      "type": "string"
+    },
+    "notes": {
+      "default": "",
+      "title": "Notes",
+      "type": "string"
+    },
+    "preserve": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Preserve",
+      "type": "array"
+    },
+    "change": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Change",
+      "type": "array"
+    },
+    "created_at": {
+      "title": "Created At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "shot_id",
+    "take_id",
+    "decision"
+  ],
+  "title": "ReviewSpec",
+  "type": "object"
+}

@@ -1,0 +1,32 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "appearance": {
+      "default": "",
+      "title": "Appearance",
+      "type": "string"
+    },
+    "costume": {
+      "default": "",
+      "title": "Costume",
+      "type": "string"
+    },
+    "personality": {
+      "default": "",
+      "title": "Personality",
+      "type": "string"
+    },
+    "voice": {
+      "default": "",
+      "title": "Voice",
+      "type": "string"
+    },
+    "identity_locked": {
+      "default": false,
+      "title": "Identity Locked",
+      "type": "boolean"
+    }
+  },
+  "title": "CharacterSpec",
+  "type": "object"
+}

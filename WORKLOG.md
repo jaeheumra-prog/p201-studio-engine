@@ -1,0 +1,43 @@
+# P201 Studio Engine 작업 기록
+
+2026-12-26, Asia/Seoul. 사용자 요청: 기존 P201 프로젝트 복기 대화의 제작 프레임워크를 구현하고 다른 컴퓨터에서 clone/ZIP으로 실행 가능하도록 패키징. 22시 구현 범위 및 보고서 작성.
+
+## 확정 범위
+- Python Pydantic 프로토콜 및 JSON Schema, SQLite 영속 저장과 버전 이력
+- Project → Sequence → Scene → Shot → Take, 자산 레퍼런스 및 스타일 상속
+- Script planner baseline, Prompt Compiler, workflow router
+- Mock / Manual / ComfyUI 어댑터와 승인 기반 생성
+- 브라우저 UI, 리뷰, 타임라인, JSON/ZIP/OTIO/무음 MP4 내보내기
+- Windows 실행 스크립트, macOS/Linux 스크립트, Docker, GitHub CI, 소스 ZIP, Windows 실행파일 빌드
+- 실제 외부 모델/서비스는 설치·접속 정보가 없으므로 실제 사용 가능 여부와 통합 테스트를 구분
+
+## 일정
+- 20분 주기 이어하기 heartbeat: b1ac6a3f-b64c-402f-871e-e66c30eccaa2
+- 22시 보고 heartbeat: 2913961a-16af-4dd8-8a7d-422cbcb4d708
+- 한국 시간 22:00 이후 신규 구현 중단 및 최종 보고. 계정 사용량 한도와 PC 종료를 우회할 수 없음.
+
+## 진행
+- 참조 대화 2개 turn 읽음. 최신 답변은 공급 도구의 20,000자 제한으로 끝부분 UI HTML이 잘렸지만 핵심 요구사항 1~10절은 확인.
+- 작업 폴더는 새 폴더이며 기존 코드 없음. Python 3.12, Node 24, Git 사용 가능. gh/docker 명령 없음.
+- 공식 ComfyUI routes 및 Pydantic/FastAPI 문서를 확인함.
+- 프로토콜과 패키지 골격 작성 시작.
+
+### 13:38 KST 체크포인트
+- 현재 src/p201 아래 Protocol, Store, Compiler, Mock/Manual/ComfyUI Adapter, FastAPI, ZIP/OTIO/FFmpeg exporter, 한국어 브라우저 UI 구현.
+- 테스트 12개 통과. 린트 통과. Node JS 구문 검사 통과. 통합 테스트에 버전 충돌, 잘못된 참조, 실제 MP4, ZIP 재가져오기, ComfyUI 계약, 재시작 처리를 포함.
+- Chrome에서 예제 생성 → Mock 생성 → 테이크 최종 승인 → 12초 MP4 렌더 완료 확인. Console error 없음. UI 검증 서버는 work/ui-data, 포트 8201, exec session 31547. 코드 업데이트 이후 서버 재시작 필요.
+- PyInstaller 1차 Windows 빌드 work/windows-dist/P201-Studio 완료. scripts/smoke_frozen.py로 독립 EXE의 UI/Schema/Mock/승인/OTIO/ZIP 복원/포함된 FFmpeg 렌더 모두 통과(work/frozen-smoke/result.json). 이후 코드 수정이 있어 최종 빌드를 다시 해야 함.
+- Python wheel/sdist 빌드 성공(work/python-dist). runtime lock 21종 생성. 현재 소스에서 다시 빌드 필요.
+- README, ComfyUI/architecture/GitHub 안내, Windows/Unix 실행기, Docker, GitHub Actions 작성.
+- 생성 시점의 shot snapshot, project revision, asset versions, references 보존 추가.
+- exports 이력 조회/재시작 실패 표시 추가. Generic project save의 active shot 편집 및 restore 충돌 처리.
+- 아직 원격 GitHub 업로드/저장소 생성 안 함. 사용자 표현은 GitHub에 올릴 수 있도록 준비하는 범위로 해석. Git 초기화/소스 ZIP/최종 portable ZIP 작업 남음.
+- 실제 ComfyUI 서버/모델·다른 OS·Docker·편집기 가져오기 검증은 미실행. 이 구분을 문서에 명시.
+
+### 13:45 KST 1차 실행본
+- 깨끗한 소스 ZIP 복사본에서 Python 3.12 가상환경 첫 설치, UI/health/demo/schema 통과. Windows PowerShell 5.1의 native argument quoting 오류를 발견/수정. 수정된 start.ps1로 두 번째 실행 시 설치 없이 정상 기동 확인(8204). 테스트용 8203/8204 프로세스 종료.
+- 최신 소스의 Windows 빌드: work/windows-release/P201-Studio. build-info.json에 소스 지문 보존. scripts/smoke_frozen.py 전체 통과: work/frozen-release-smoke/result.json (별도 Python 없이 패키지 자체에서 Mock/승인/OTIO/ZIP 복원/내장FFmpeg 렌더).
+- 최신 소스 12 tests passed, ruff 통과, node --check 통과. 기존 httpx 기반 TestClient의 deprecated 경고 1건만 존재.
+- 최신 UI에서 미저장 시나리오 표시 및 화면 이동 전 경고, 변경 버리고 이동, 서버 재시작 후 이전 MP4 다운로드 이력 표시를 실제 Chrome으로 검증.
+- 개발용 앱은 http://127.0.0.1:8201 에 남김. work/ui-data 사용. 마지막 시작 PID 20188 / exec session 30763. 브라우저 탭은 사용자 결과로 유지.
+- 원본 소스와 실행 패키지 ZIP을 outputs에 제공하고 로컬 Git baseline을 남긴 뒤, NEXT_STEPS의 P1 개선을 계속 진행하도록 예약.

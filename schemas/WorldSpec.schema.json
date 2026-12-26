@@ -1,0 +1,24 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "era": {
+      "default": "",
+      "title": "Era",
+      "type": "string"
+    },
+    "setting": {
+      "default": "",
+      "title": "Setting",
+      "type": "string"
+    },
+    "rules": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Rules",
+      "type": "array"
+    }
+  },
+  "title": "WorldSpec",
+  "type": "object"
+}

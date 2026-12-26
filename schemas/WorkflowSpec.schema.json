@@ -1,0 +1,42 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "workflow": {
+      "default": "text_to_video",
+      "enum": [
+        "text_to_video",
+        "image_to_video",
+        "3d_guided",
+        "video_to_video",
+        "conventional_cg"
+      ],
+      "title": "Workflow",
+      "type": "string"
+    },
+    "quality_profile": {
+      "default": "draft",
+      "enum": [
+        "draft",
+        "final"
+      ],
+      "title": "Quality Profile",
+      "type": "string"
+    },
+    "candidate_count": {
+      "default": 1,
+      "maximum": 8,
+      "minimum": 1,
+      "title": "Candidate Count",
+      "type": "integer"
+    },
+    "seed": {
+      "default": 201,
+      "maximum": 9007199254740991,
+      "minimum": 0,
+      "title": "Seed",
+      "type": "integer"
+    }
+  },
+  "title": "WorkflowSpec",
+  "type": "object"
+}

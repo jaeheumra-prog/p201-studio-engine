@@ -1,0 +1,114 @@
+{
+  "$defs": {
+    "AudioSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "audio_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$",
+          "title": "Audio Id",
+          "type": "string"
+        },
+        "kind": {
+          "default": "sfx",
+          "enum": [
+            "dialogue",
+            "sfx",
+            "music",
+            "ambience"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "media_id": {
+          "title": "Media Id",
+          "type": "string"
+        },
+        "start_seconds": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Start Seconds",
+          "type": "number"
+        },
+        "gain_db": {
+          "default": 0,
+          "maximum": 12,
+          "minimum": -60,
+          "title": "Gain Db",
+          "type": "number"
+        }
+      },
+      "required": [
+        "media_id"
+      ],
+      "title": "AudioSpec",
+      "type": "object"
+    },
+    "TimelineClip": {
+      "additionalProperties": false,
+      "properties": {
+        "shot_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$",
+          "title": "Shot Id",
+          "type": "string"
+        },
+        "take_id": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Take Id"
+        },
+        "trim_in": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Trim In",
+          "type": "number"
+        },
+        "duration": {
+          "default": 4,
+          "exclusiveMinimum": 0,
+          "maximum": 120,
+          "title": "Duration",
+          "type": "number"
+        }
+      },
+      "required": [
+        "shot_id"
+      ],
+      "title": "TimelineClip",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "fps": {
+      "default": 24,
+      "maximum": 120,
+      "minimum": 1,
+      "title": "Fps",
+      "type": "integer"
+    },
+    "clips": {
+      "items": {
+        "$ref": "#/$defs/TimelineClip"
+      },
+      "title": "Clips",
+      "type": "array"
+    },
+    "audio": {
+      "items": {
+        "$ref": "#/$defs/AudioSpec"
+      },
+      "title": "Audio",
+      "type": "array"
+    }
+  },
+  "title": "TimelineSpec",
+  "type": "object"
+}

@@ -1,0 +1,82 @@
+{
+  "$defs": {
+    "StyleSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "palette": {
+          "default": "",
+          "title": "Palette",
+          "type": "string"
+        },
+        "lighting": {
+          "default": "",
+          "title": "Lighting",
+          "type": "string"
+        },
+        "lens": {
+          "default": "",
+          "title": "Lens",
+          "type": "string"
+        },
+        "texture": {
+          "default": "",
+          "title": "Texture",
+          "type": "string"
+        },
+        "camera": {
+          "default": "",
+          "title": "Camera",
+          "type": "string"
+        },
+        "negative": {
+          "default": "",
+          "title": "Negative",
+          "type": "string"
+        }
+      },
+      "title": "StyleSpec",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "scene_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$",
+      "title": "Scene Id",
+      "type": "string"
+    },
+    "sequence_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$",
+      "title": "Sequence Id",
+      "type": "string"
+    },
+    "title": {
+      "default": "Scene 01",
+      "title": "Title",
+      "type": "string"
+    },
+    "script": {
+      "default": "",
+      "title": "Script",
+      "type": "string"
+    },
+    "location": {
+      "default": "",
+      "title": "Location",
+      "type": "string"
+    },
+    "emotional_arc": {
+      "default": "",
+      "title": "Emotional Arc",
+      "type": "string"
+    },
+    "style_override": {
+      "$ref": "#/$defs/StyleSpec"
+    }
+  },
+  "required": [
+    "sequence_id"
+  ],
+  "title": "SceneSpec",
+  "type": "object"
+}

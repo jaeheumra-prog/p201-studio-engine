@@ -1,0 +1,59 @@
+{
+  "$defs": {
+    "StyleSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "palette": {
+          "default": "",
+          "title": "Palette",
+          "type": "string"
+        },
+        "lighting": {
+          "default": "",
+          "title": "Lighting",
+          "type": "string"
+        },
+        "lens": {
+          "default": "",
+          "title": "Lens",
+          "type": "string"
+        },
+        "texture": {
+          "default": "",
+          "title": "Texture",
+          "type": "string"
+        },
+        "camera": {
+          "default": "",
+          "title": "Camera",
+          "type": "string"
+        },
+        "negative": {
+          "default": "",
+          "title": "Negative",
+          "type": "string"
+        }
+      },
+      "title": "StyleSpec",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "sequence_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$",
+      "title": "Sequence Id",
+      "type": "string"
+    },
+    "title": {
+      "default": "Sequence 01",
+      "title": "Title",
+      "type": "string"
+    },
+    "style_override": {
+      "$ref": "#/$defs/StyleSpec"
+    }
+  },
+  "title": "SequenceSpec",
+  "type": "object"
+}

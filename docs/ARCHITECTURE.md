@@ -1,0 +1,29 @@
+# P201 Studio Engine architecture
+
+The portable Python application serves a static browser workspace and a FastAPI API from one loopback origin. No Node build step or external CDN is required.
+
+```
+Browser workspace
+      ↓ HTTP / JSON / uploads
+FastAPI routes → Protocol validation → SQLite documents + revision journal
+      ↓                                  ↘ managed media directory
+Prompt compiler → Adapter boundary → Mock / Manual / ComfyUI
+      ↓
+Director reviews → Timeline → Project ZIP / OTIO / silent FFmpeg preview
+```
+
+`models.py` defines Pydantic version 1.0 protocol documents. Relationship validation rejects duplicate IDs, missing scene/sequence/asset links, mismatched takes and timeline references. JSON Schemas are generated from the same models.
+
+`store.py` persists validated aggregate documents in SQLite. Each save checks the expected revision under a transaction and stores a historical snapshot. A restore creates a new revision. The local media registry contains generated identifiers; original paths are not used as serving paths. Backups use an explicit manifest and never extract archive paths directly.
+
+`compiler.py` composes stable, inspectable text. Nonempty style properties inherit from studio, project, sequence, scene, a shot-selected style asset and the shot override. The selected asset sits directly below the shot override so that choosing an explicit style is effective. Empty strings inherit. The baseline planner is a heading/paragraph/sentence heuristic, not an LLM.
+
+`adapters.py` contains the capabilities/submit/status/collect/cancel interface. Mock produces labelled geometry PNGs. Manual imports user-provided media. ComfyUI binds explicitly selected node inputs to compiled values, records the submitted graph and does not presume model support for conditions. The system does not infer generation quality scores or synthesize progress percentages.
+
+`app.py` creates local tasks for submission and export. SQLite persists run state and provider IDs; an interrupted submission is not automatically retried. This is a single-process desktop baseline, not a distributed worker queue. ComfyUI polling happens when the generation workspace is open or the refresh endpoint is called. Provider outputs can consume substantial storage. There is no garbage collector or user role system yet.
+
+`exporter.py` uses OpenTimelineIO's library rather than a hand-labelled JSON approximation. Relative media URLs require the exported project ZIP's media directory. FFmpeg normalizes clips to 1280×720 and timeline FPS, pads shorter videos with the final frame and concatenates picture without audio. Missing takes are labelled storyboard images. It is an editorial preview, not a final master pipeline.
+
+No cloud model, LLM, VLM score, Blender render or generated music is implicitly invoked. AudioSpec stores user-provided media placement; automatic audio production and mixing are deferred.
+
+Protocol and server references: [Pydantic JSON Schema](https://pydantic.dev/docs/validation/latest/concepts/json_schema/), [FastAPI deployment](https://fastapi.tiangolo.com/deployment/manually/), [ComfyUI server routes](https://docs.comfy.org/development/comfyui-server/comms_routes).

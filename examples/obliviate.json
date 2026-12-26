@@ -1,0 +1,355 @@
+{
+  "schema_version": "1.0",
+  "project_id": "OBLIVIATE_EXAMPLE",
+  "title": "OBLIVIATE",
+  "logline": "A detective follows a forgotten trace through a fogbound city.",
+  "genre": "Mystery / Dark fantasy",
+  "world": {
+    "era": "1895",
+    "setting": "London, foggy cobblestone alley",
+    "rules": []
+  },
+  "style": {
+    "palette": "muted charcoal, cold blue, warm amber",
+    "lighting": "gaslight and moonlight",
+    "lens": "anamorphic",
+    "texture": "subtle film grain",
+    "camera": "",
+    "negative": "text overlays, inconsistent costume"
+  },
+  "script": "EXT. LONDON ALLEY — NIGHT\nFog drifts over the stones.\nEdmund turns toward a sound.\nA wooden wand lies in the rain.",
+  "sequences": [
+    {
+      "sequence_id": "SEQ_01",
+      "title": "The forgotten trace",
+      "style_override": {
+        "palette": "",
+        "lighting": "",
+        "lens": "",
+        "texture": "",
+        "camera": "",
+        "negative": ""
+      }
+    }
+  ],
+  "scenes": [
+    {
+      "scene_id": "SC_01",
+      "sequence_id": "SEQ_01",
+      "title": "London alley / Night",
+      "script": "EXT. LONDON ALLEY — NIGHT\nFog drifts over the stones.\nEdmund turns toward a sound.\nA wooden wand lies in the rain.",
+      "location": "",
+      "emotional_arc": "",
+      "style_override": {
+        "palette": "",
+        "lighting": "",
+        "lens": "",
+        "texture": "",
+        "camera": "",
+        "negative": ""
+      }
+    }
+  ],
+  "shots": [
+    {
+      "shot_id": "OBL_SC01_SH001",
+      "scene_id": "SC_01",
+      "title": "Establishing",
+      "duration": 4.0,
+      "fps": 24,
+      "aspect_ratio": "16:9",
+      "narrative_intent": "Fog drifts across the alley",
+      "characters": [],
+      "environment": "ENV_LONDON_ALLEY",
+      "style": "STYLE_OBLIVIATE",
+      "style_override": {
+        "palette": "",
+        "lighting": "",
+        "lens": "",
+        "texture": "",
+        "camera": "",
+        "negative": ""
+      },
+      "action": {
+        "subject": "Fog",
+        "description": "Fog drifts across the alley",
+        "emotion": ""
+      },
+      "camera": {
+        "shot_size": "wide",
+        "focal_length_mm": 50.0,
+        "movement": "static",
+        "angle": "eye_level"
+      },
+      "lighting": {
+        "key": "",
+        "fill": ""
+      },
+      "references": {
+        "start_frame": null,
+        "end_frame": null,
+        "previous_shot": null,
+        "depth": null,
+        "pose": null,
+        "source_video": null
+      },
+      "generation": {
+        "workflow": "text_to_video",
+        "quality_profile": "draft",
+        "candidate_count": 1,
+        "seed": 201
+      },
+      "status": "planned",
+      "approved_take_id": null
+    },
+    {
+      "shot_id": "OBL_SC01_SH002",
+      "scene_id": "SC_01",
+      "title": "Tracking",
+      "duration": 3.0,
+      "fps": 24,
+      "aspect_ratio": "16:9",
+      "narrative_intent": "Walks slowly into the fog",
+      "characters": [
+        "CHAR_EDMUND"
+      ],
+      "environment": "ENV_LONDON_ALLEY",
+      "style": "STYLE_OBLIVIATE",
+      "style_override": {
+        "palette": "",
+        "lighting": "",
+        "lens": "",
+        "texture": "",
+        "camera": "",
+        "negative": ""
+      },
+      "action": {
+        "subject": "Edmund",
+        "description": "Walks slowly into the fog",
+        "emotion": ""
+      },
+      "camera": {
+        "shot_size": "medium",
+        "focal_length_mm": 50.0,
+        "movement": "static",
+        "angle": "eye_level"
+      },
+      "lighting": {
+        "key": "",
+        "fill": ""
+      },
+      "references": {
+        "start_frame": null,
+        "end_frame": null,
+        "previous_shot": null,
+        "depth": null,
+        "pose": null,
+        "source_video": null
+      },
+      "generation": {
+        "workflow": "text_to_video",
+        "quality_profile": "draft",
+        "candidate_count": 1,
+        "seed": 201
+      },
+      "status": "planned",
+      "approved_take_id": null
+    },
+    {
+      "shot_id": "OBL_SC01_SH003",
+      "scene_id": "SC_01",
+      "title": "Reaction",
+      "duration": 3.0,
+      "fps": 24,
+      "aspect_ratio": "16:9",
+      "narrative_intent": "Turns toward a distant sound",
+      "characters": [
+        "CHAR_EDMUND"
+      ],
+      "environment": "ENV_LONDON_ALLEY",
+      "style": "STYLE_OBLIVIATE",
+      "style_override": {
+        "palette": "",
+        "lighting": "",
+        "lens": "",
+        "texture": "",
+        "camera": "",
+        "negative": ""
+      },
+      "action": {
+        "subject": "Edmund",
+        "description": "Turns toward a distant sound",
+        "emotion": ""
+      },
+      "camera": {
+        "shot_size": "close_up",
+        "focal_length_mm": 50.0,
+        "movement": "slow_dolly_in",
+        "angle": "eye_level"
+      },
+      "lighting": {
+        "key": "",
+        "fill": ""
+      },
+      "references": {
+        "start_frame": null,
+        "end_frame": null,
+        "previous_shot": null,
+        "depth": null,
+        "pose": null,
+        "source_video": null
+      },
+      "generation": {
+        "workflow": "text_to_video",
+        "quality_profile": "draft",
+        "candidate_count": 1,
+        "seed": 201
+      },
+      "status": "planned",
+      "approved_take_id": null
+    },
+    {
+      "shot_id": "OBL_SC01_SH004",
+      "scene_id": "SC_01",
+      "title": "Insert",
+      "duration": 2.0,
+      "fps": 24,
+      "aspect_ratio": "16:9",
+      "narrative_intent": "Reaches for the wooden wand",
+      "characters": [
+        "CHAR_EDMUND"
+      ],
+      "environment": "ENV_LONDON_ALLEY",
+      "style": "STYLE_OBLIVIATE",
+      "style_override": {
+        "palette": "",
+        "lighting": "",
+        "lens": "",
+        "texture": "",
+        "camera": "",
+        "negative": ""
+      },
+      "action": {
+        "subject": "Edmund",
+        "description": "Reaches for the wooden wand",
+        "emotion": ""
+      },
+      "camera": {
+        "shot_size": "extreme_close_up",
+        "focal_length_mm": 50.0,
+        "movement": "static",
+        "angle": "eye_level"
+      },
+      "lighting": {
+        "key": "",
+        "fill": ""
+      },
+      "references": {
+        "start_frame": null,
+        "end_frame": null,
+        "previous_shot": null,
+        "depth": null,
+        "pose": null,
+        "source_video": null
+      },
+      "generation": {
+        "workflow": "text_to_video",
+        "quality_profile": "draft",
+        "candidate_count": 1,
+        "seed": 201
+      },
+      "status": "planned",
+      "approved_take_id": null
+    }
+  ],
+  "assets": [
+    {
+      "asset_id": "CHAR_EDMUND",
+      "kind": "character",
+      "name": "Edmund",
+      "version": 1,
+      "description": "Victorian detective",
+      "character": {
+        "appearance": "Dark hair, clean-shaven, watchful eyes",
+        "costume": "Charcoal wool coat",
+        "personality": "",
+        "voice": "",
+        "identity_locked": true
+      },
+      "environment": null,
+      "style": null,
+      "references": [],
+      "tags": []
+    },
+    {
+      "asset_id": "ENV_LONDON_ALLEY",
+      "kind": "environment",
+      "name": "London alley",
+      "version": 1,
+      "description": "Narrow wet cobblestone alley",
+      "character": null,
+      "environment": {
+        "layout": "Brick walls and a distant arch",
+        "materials": "Wet stone, iron, brick",
+        "time_of_day": "night"
+      },
+      "style": null,
+      "references": [],
+      "tags": []
+    },
+    {
+      "asset_id": "STYLE_OBLIVIATE",
+      "kind": "style",
+      "name": "Obliviate visual bible",
+      "version": 1,
+      "description": "",
+      "character": null,
+      "environment": null,
+      "style": {
+        "palette": "muted charcoal, cold blue, warm amber",
+        "lighting": "gaslight and moonlight",
+        "lens": "anamorphic",
+        "texture": "subtle film grain",
+        "camera": "",
+        "negative": "text overlays, inconsistent costume"
+      },
+      "references": [],
+      "tags": []
+    }
+  ],
+  "takes": [],
+  "runs": [],
+  "reviews": [],
+  "timeline": {
+    "fps": 24,
+    "clips": [
+      {
+        "shot_id": "OBL_SC01_SH001",
+        "take_id": null,
+        "trim_in": 0.0,
+        "duration": 4.0
+      },
+      {
+        "shot_id": "OBL_SC01_SH002",
+        "take_id": null,
+        "trim_in": 0.0,
+        "duration": 3.0
+      },
+      {
+        "shot_id": "OBL_SC01_SH003",
+        "take_id": null,
+        "trim_in": 0.0,
+        "duration": 3.0
+      },
+      {
+        "shot_id": "OBL_SC01_SH004",
+        "take_id": null,
+        "trim_in": 0.0,
+        "duration": 2.0
+      }
+    ],
+    "audio": []
+  },
+  "revision": 0,
+  "updated_at": "2026-12-26T00:00:00+00:00"
+}

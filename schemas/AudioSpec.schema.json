@@ -1,0 +1,43 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "audio_id": {
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$",
+      "title": "Audio Id",
+      "type": "string"
+    },
+    "kind": {
+      "default": "sfx",
+      "enum": [
+        "dialogue",
+        "sfx",
+        "music",
+        "ambience"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "media_id": {
+      "title": "Media Id",
+      "type": "string"
+    },
+    "start_seconds": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Start Seconds",
+      "type": "number"
+    },
+    "gain_db": {
+      "default": 0,
+      "maximum": 12,
+      "minimum": -60,
+      "title": "Gain Db",
+      "type": "number"
+    }
+  },
+  "required": [
+    "media_id"
+  ],
+  "title": "AudioSpec",
+  "type": "object"
+}

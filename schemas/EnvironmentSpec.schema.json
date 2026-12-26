@@ -1,0 +1,22 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "layout": {
+      "default": "",
+      "title": "Layout",
+      "type": "string"
+    },
+    "materials": {
+      "default": "",
+      "title": "Materials",
+      "type": "string"
+    },
+    "time_of_day": {
+      "default": "",
+      "title": "Time Of Day",
+      "type": "string"
+    }
+  },
+  "title": "EnvironmentSpec",
+  "type": "object"
+}
