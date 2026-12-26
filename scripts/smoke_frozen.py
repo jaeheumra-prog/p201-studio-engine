@@ -1,11 +1,14 @@
 """Exercise a packaged executable over HTTP, including its bundled FFmpeg/OTIO."""
 
 import argparse
+import array
+import io
 import json
 import socket
 import subprocess
 import tempfile
 import time
+import wave
 from pathlib import Path
 
 import httpx
@@ -75,6 +78,36 @@ with tempfile.TemporaryDirectory(dir=args.work_dir) as directory:
                 measured = client.post(base + f"/takes/{p['takes'][0]['take_id']}/qc")
                 measured.raise_for_status()
                 assert measured.json()["takes"][0]["technical_qc"]["measurements"]["width"] == 1280
+                p = measured.json()
+                sound = io.BytesIO()
+                clicks = array.array("h", [0] * 4000)
+                clicks[800] = 12000
+                with wave.open(sound, "wb") as wav:
+                    wav.setnchannels(1)
+                    wav.setsampwidth(2)
+                    wav.setframerate(8000)
+                    wav.writeframes(clicks.tobytes())
+                audio_media = client.post(
+                    "/api/media", files={"file": ("test_transient.wav", sound.getvalue(), "audio/wav")}
+                )
+                audio_media.raise_for_status()
+                audio = client.post(
+                    base + "/audio",
+                    json={
+                        "revision": p["revision"],
+                        "audio": {
+                            "media_id": audio_media.json()["id"],
+                            "label": "Smoke transient",
+                            "kind": "sfx",
+                            "start_seconds": 0.05,
+                            "duration": 0.3,
+                            "gain_db": -6,
+                            "fade_in": 0.01,
+                            "fade_out": 0.01,
+                        },
+                    },
+                )
+                audio.raise_for_status()
                 response = client.get(base + "/export/otio")
                 response.raise_for_status()
                 assert json.loads(response.text)["OTIO_SCHEMA"].startswith("Timeline.")
@@ -94,6 +127,13 @@ with tempfile.TemporaryDirectory(dir=args.work_dir) as directory:
                 assert status["status"] == "succeeded", status
                 output = client.get(f"/api/exports/{job}/file")
                 assert output.status_code == 200 and len(output.content) > 1000
+                mixed_file = client.post(
+                    "/api/media", files={"file": ("mixed_preview.mp4", output.content, "video/mp4")}
+                )
+                mixed_file.raise_for_status()
+                mixed_info = client.get(f"/api/media/{mixed_file.json()['id']}/audio-info")
+                mixed_info.raise_for_status()
+                assert mixed_info.json()["codec"] == "aac"
                 report = {
                     "packaged_app": "passed",
                     "health": True,
@@ -102,6 +142,7 @@ with tempfile.TemporaryDirectory(dir=args.work_dir) as directory:
                     "mock_generation": True,
                     "take_approval": True,
                     "technical_qc": True,
+                    "audio_mix_aac": True,
                     "otio": True,
                     "zip_restore": True,
                     "bundled_ffmpeg_mp4": True,

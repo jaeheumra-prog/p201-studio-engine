@@ -142,8 +142,13 @@ class AudioSpec(Protocol):
     audio_id: Identifier = Field(default_factory=lambda: uid("AUD"))
     kind: Literal["dialogue", "sfx", "music", "ambience"] = "sfx"
     media_id: str
-    start_seconds: float = Field(default=0, ge=0)
+    label: str = Field(default="Audio", max_length=200)
+    start_seconds: float = Field(default=0, ge=0, le=600)
+    trim_in: float = Field(default=0, ge=0, le=86400)
+    duration: float | None = Field(default=None, gt=0, le=600)
     gain_db: float = Field(default=0, ge=-60, le=12)
+    fade_in: float = Field(default=0, ge=0, le=30)
+    fade_out: float = Field(default=0, ge=0, le=30)
 
 
 class ReviewSpec(Protocol):
@@ -214,7 +219,7 @@ class TimelineClip(Protocol):
 class TimelineSpec(Protocol):
     fps: int = Field(default=24, ge=1, le=120)
     clips: list[TimelineClip] = Field(default_factory=list)
-    audio: list[AudioSpec] = Field(default_factory=list)
+    audio: list[AudioSpec] = Field(default_factory=list, max_length=32)
 
 
 class ProjectSpec(Protocol):
@@ -247,6 +252,7 @@ class ProjectSpec(Protocol):
             (self.takes, "take_id"),
             (self.runs, "run_id"),
             (self.reviews, "review_id"),
+            (self.timeline.audio, "audio_id"),
         ]
         for items, key in groups:
             values = [getattr(x, key) for x in items]

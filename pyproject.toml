@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "p201-studio-engine"
-version = "0.2.0"
+version = "0.3.0"
 description = "Local-first production workspace for P201"
 requires-python = ">=3.11,<3.15"
 dependencies = ["fastapi>=0.115,<1", "uvicorn>=0.34,<1", "pydantic>=2.10,<3", "httpx>=0.28,<1", "python-multipart>=0.0.20,<1", "pillow>=11,<13", "imageio-ffmpeg>=0.6,<1", "opentimelineio>=0.17,<1"]

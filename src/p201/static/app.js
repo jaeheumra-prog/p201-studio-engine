@@ -899,7 +899,7 @@ function renderTimeline() {
       )
       .join(
         "",
-      )}</tbody></table></div></div><div class="row"><label for="timeline-fps">출력 FPS</label><input id="timeline-fps" style="width:90px" type="number" min="1" max="120" value="${p.timeline.fps}"><button id="add-clip">＋ 클립 추가</button></div><div class="notice">MP4는 무음 1280×720 편집 확인용입니다. 미승인 샷은 도형 스토리보드를 사용합니다. 오디오 배치 데이터는 프로젝트 JSON 및 OTIO에 보존되며 MP4에 믹싱하지 않습니다.</div>`;
+      )}</tbody></table></div></div><div class="row"><label for="timeline-fps">출력 FPS</label><input id="timeline-fps" style="width:90px" type="number" min="1" max="120" value="${p.timeline.fps}"><button id="add-clip">＋ 클립 추가</button></div><div class="notice">MP4는 1280×720 편집 확인용입니다. 등록한 오디오의 배치와 게인을 반영하며, 오디오가 없으면 무음입니다.</div>`;
   function collect() {
     document.querySelectorAll("[data-clip]").forEach((row) => {
       const c = clips[Number(row.dataset.clip)];
@@ -914,6 +914,7 @@ function renderTimeline() {
         );
     });
     p.timeline.fps = Number($("#timeline-fps").value);
+    collectAudioEdits();
   }
   bind("save-timeline", async () => {
     collect();
@@ -973,6 +974,7 @@ function renderTimeline() {
       },
     );
   });
+  renderAudioPanel(collect);
 }
 function renderExport() {
   $("#content").innerHTML =
@@ -981,7 +983,7 @@ function renderExport() {
       "작품의 다음 단계로.",
       "제작 데이터와 미디어를 옮기거나 편집 프로그램으로 인계하세요.",
     ) +
-    `<div class="grid"><div class="panel"><div class="eyebrow">01 / PORTABLE BACKUP</div><h2>프로젝트 ZIP</h2><p class="muted small">프로젝트 JSON, 미디어, 자산 레퍼런스와 manifest를 함께 저장합니다. 다른 컴퓨터에서 가져오기로 복원할 수 있습니다.</p><a class="button-link" href="${purl("/export/zip")}">ZIP 다운로드 ↓</a></div><div class="panel"><div class="eyebrow">02 / EDITORIAL HANDOFF</div><h2>OpenTimelineIO</h2><p class="muted small">클립 순서, 인점, 길이와 상대 미디어 경로를 담습니다. ZIP의 project.json과 같은 폴더에 저장하고 편집기 호환성을 확인하세요.</p><a class="button-link" href="${purl("/export/otio")}">OTIO 다운로드 ↓</a></div><div class="panel"><div class="eyebrow">03 / STRUCTURED DATA</div><h2>프로젝트 JSON / Schema</h2><p class="muted small">제작 프로토콜과 이력을 기계가 읽을 수 있는 형식으로 내보냅니다. 미디어를 포함한 이동은 ZIP을 사용하세요.</p><div class="actions"><a class="button-link" href="${purl("/export/json")}">JSON ↓</a><a class="small muted" href="/api/schemas" target="_blank" rel="noopener">JSON Schema ↗</a></div></div><div class="panel"><div class="eyebrow">04 / EDITORIAL PREVIEW</div><h2>무음 프리뷰 MP4</h2><p class="muted small">저장된 타임라인을 FFmpeg로 렌더합니다. 1280×720, 최대 10분. 생성된 스토리보드와 가져온 영상·이미지를 연결합니다.</p><button class="primary" id="render-preview">프리뷰 렌더 →</button><div id="export-jobs" style="margin-top:16px"></div></div></div>`;
+    `<div class="grid"><div class="panel"><div class="eyebrow">01 / PORTABLE BACKUP</div><h2>프로젝트 ZIP</h2><p class="muted small">프로젝트 JSON, 미디어, 자산 레퍼런스와 manifest를 함께 저장합니다. 다른 컴퓨터에서 가져오기로 복원할 수 있습니다.</p><a class="button-link" href="${purl("/export/zip")}">ZIP 다운로드 ↓</a></div><div class="panel"><div class="eyebrow">02 / EDITORIAL HANDOFF</div><h2>OpenTimelineIO</h2><p class="muted small">클립 순서, 인점, 길이와 상대 미디어 경로를 담습니다. ZIP의 project.json과 같은 폴더에 저장하고 편집기 호환성을 확인하세요.</p><a class="button-link" href="${purl("/export/otio")}">OTIO 다운로드 ↓</a></div><div class="panel"><div class="eyebrow">03 / STRUCTURED DATA</div><h2>프로젝트 JSON / Schema</h2><p class="muted small">제작 프로토콜과 이력을 기계가 읽을 수 있는 형식으로 내보냅니다. 미디어를 포함한 이동은 ZIP을 사용하세요.</p><div class="actions"><a class="button-link" href="${purl("/export/json")}">JSON ↓</a><a class="small muted" href="/api/schemas" target="_blank" rel="noopener">JSON Schema ↗</a></div></div><div class="panel"><div class="eyebrow">04 / EDITORIAL PREVIEW</div><h2>편집 프리뷰 MP4</h2><p class="muted small">저장된 타임라인을 FFmpeg로 렌더합니다. 1280×720, 최대 10분. 생성된 스토리보드와 가져온 영상·이미지를 연결합니다.</p><button class="primary" id="render-preview">프리뷰 렌더 →</button><div id="export-jobs" style="margin-top:16px"></div></div></div>`;
   bind("render-preview", async () => {
     const job = await api(purl("/preview"), { method: "POST" });
     state.exports.push(job.export_id);
@@ -1285,6 +1287,144 @@ function editScene(id) {
       $("#dialog").close();
       render();
       manageScenes();
+    },
+  );
+}
+
+function collectAudioEdits() {
+  $("#content")
+    .querySelectorAll("[data-audio-row]")
+    .forEach((row) => {
+      const clip = state.project.timeline.audio[Number(row.dataset.audioRow)];
+      row.querySelectorAll("[data-audio-field]").forEach((input) => {
+        const field = input.dataset.audioField;
+        clip[field] = ["label", "kind"].includes(field)
+          ? input.value
+          : field === "duration" && input.value === ""
+            ? null
+            : Number(input.value);
+      });
+    });
+}
+
+function renderAudioPanel(collectPicture) {
+  const tracks = state.project.timeline.audio;
+  $("#content").insertAdjacentHTML(
+    "beforeend",
+    `<section class="panel" id="audio-panel"><div class="row"><div class="grow"><div class="eyebrow">AUDIO / USER-PROVIDED MEDIA</div><h2>오디오 배치</h2></div><button id="add-audio">＋ 오디오 추가</button></div><p class="muted small">최대 32개 클립. 시작 위치·소스 인점·길이·게인·페이드를 저장한 뒤 MP4 렌더에 반영합니다.</p><div class="table-wrap"><table class="table"><thead><tr><th>LABEL / SOURCE</th><th>START (s)</th><th>TRIM IN (s)</th><th>LENGTH (s)</th><th>GAIN (dB)</th><th>FADE IN / OUT (s)</th><th></th></tr></thead><tbody>${
+      tracks
+        .map(
+          (clip, i) =>
+            `<tr data-audio-row="${i}"><td class="title-cell"><input data-audio-field="label" value="${esc(clip.label)}" aria-label="오디오 ${i + 1} 이름"><select data-audio-field="kind" aria-label="오디오 ${i + 1} 종류" style="margin-top:5px">${["dialogue", "sfx", "ambience", "music"].map((kind) => `<option ${clip.kind === kind ? "selected" : ""}>${kind}</option>`).join("")}</select><audio controls preload="metadata" src="${media(clip.media_id)}" aria-label="오디오 ${i + 1} 원본 듣기" style="max-width:180px;height:30px;margin-top:8px"></audio><div class="field-help">원본 파일 미리듣기</div></td>${[
+              ["start_seconds", clip.start_seconds, 600],
+              ["trim_in", clip.trim_in, 86400],
+              ["duration", clip.duration ?? "", 600],
+              ["gain_db", clip.gain_db, 12],
+            ]
+              .map(
+                ([key, value, max]) =>
+                  `<td><input data-audio-field="${key}" type="number" min="${key === "gain_db" ? -60 : key === "duration" ? 0.01 : 0}" max="${max}" step="0.01" value="${value}" placeholder="소스 끝까지" aria-label="오디오 ${i + 1} ${key}"></td>`,
+              )
+              .join(
+                "",
+              )}<td><input data-audio-field="fade_in" type="number" min="0" max="30" step="0.01" value="${clip.fade_in}" aria-label="오디오 ${i + 1} 페이드 인"><input data-audio-field="fade_out" type="number" min="0" max="30" step="0.01" value="${clip.fade_out}" aria-label="오디오 ${i + 1} 페이드 아웃" style="margin-top:5px"></td><td><button class="quiet" data-remove-audio="${i}" aria-label="오디오 ${i + 1} 제거">×</button></td></tr>`,
+        )
+        .join("") ||
+      '<tr><td colspan="7"><span class="muted small">오디오를 등록하면 프리뷰에 함께 믹싱합니다. 등록하지 않으면 무음으로 내보냅니다.</span></td></tr>'
+    }</tbody></table></div><p class="field-help">각 클립은 선택한 첫 번째 오디오 스트림을 사용합니다. 최종 믹스는 AAC, 48 kHz, stereo이며 피크 리미터를 적용합니다. 소스 영상 자체의 소리는 오디오 클립으로 등록한 경우에만 사용합니다.</p></section>`,
+  );
+  const notice = $("#content .notice");
+  if (notice)
+    notice.textContent =
+      "MP4는 1280×720 편집 확인용입니다. 등록한 오디오는 트림·게인·페이드와 시작 위치를 반영해 믹싱하며, 오디오가 없으면 무음입니다. OTIO의 게인·페이드는 P201 메타데이터로 보존됩니다.";
+  bind("add-audio", async () => {
+    collectPicture();
+    if (state.dirty) await saveProject();
+    importAudio();
+  });
+  $("#content")
+    .querySelectorAll("[data-remove-audio]")
+    .forEach(
+      (button) =>
+        (button.onclick = () => {
+          collectPicture();
+          state.project.timeline.audio.splice(
+            Number(button.dataset.removeAudio),
+            1,
+          );
+          markDirty();
+          renderTimeline();
+        }),
+    );
+}
+
+function importAudio() {
+  const candidates = new Map();
+  state.project.assets
+    .filter((a) => a.kind === "audio")
+    .forEach((a) =>
+      a.references.forEach((id, i) =>
+        candidates.set(id, `${a.name} / ${i + 1}`),
+      ),
+    );
+  state.project.takes
+    .filter((t) => t.mime_type?.startsWith("video/"))
+    .forEach((t) => candidates.set(t.media_id, t.label));
+  modal(
+    `<h2>오디오 추가</h2><p class="muted small">사용자가 보유한 파일을 가져옵니다. 음성·효과음·음악을 자동 생성하지 않습니다.</p><form><label>새 파일</label><input name="audio_file" type="file" accept=".wav,.mp3,.ogg,.flac,.m4a,.aac,.mp4,.mov,.webm"><label>또는 기존 오디오 자산 / 영상</label><select name="existing_media"><option value="">선택 안 함</option>${Array.from(
+      candidates,
+    )
+      .map(([id, name]) => `<option value="${esc(id)}">${esc(name)}</option>`)
+      .join(
+        "",
+      )}</select><label>이름 (비우면 파일명)</label><input name="label"><label>종류</label><select name="kind">${["dialogue", "sfx", "ambience", "music"].map((k) => `<option>${k}</option>`).join("")}</select><div class="fields">${[
+      ["start_seconds", "시작 위치 (초)", 0, 0],
+      ["trim_in", "소스 인점 (초)", 0, 0],
+      ["duration", "길이 (초, 비우면 소스 끝까지)", "", 0.01],
+      ["gain_db", "게인 (dB)", 0, -60],
+      ["fade_in", "페이드 인 (초)", 0, 0],
+      ["fade_out", "페이드 아웃 (초)", 0, 0],
+    ]
+      .map(
+        ([key, label, value, min]) =>
+          `<div><label>${label}</label><input name="${key}" type="number" min="${min}" max="${key === "gain_db" ? 12 : key === "trim_in" ? 86400 : key.startsWith("fade") ? 30 : 600}" step="0.01" value="${value}"></div>`,
+      )
+      .join(
+        "",
+      )}</div><div class="dialog-actions"><button type="button" data-close>취소</button><button class="primary">파일 확인 후 추가</button></div></form>`,
+    async (form) => {
+      let mediaId = form.get("existing_media");
+      const file = form.get("audio_file");
+      if (file instanceof File && file.size) {
+        const upload = new FormData();
+        upload.append("file", file);
+        mediaId = (await api("/api/media", { method: "POST", body: upload }))
+          .id;
+      }
+      if (!mediaId) throw Error("새 파일 또는 기존 오디오 자산을 선택하세요");
+      const info = await api(`/api/media/${mediaId}/audio-info`);
+      const audio = {
+        media_id: mediaId,
+        label: form.get("label") || info.filename,
+        kind: form.get("kind"),
+        duration:
+          form.get("duration") === "" ? null : Number(form.get("duration")),
+      };
+      for (const key of [
+        "start_seconds",
+        "trim_in",
+        "gain_db",
+        "fade_in",
+        "fade_out",
+      ])
+        audio[key] = Number(form.get(key));
+      state.project = await api(purl("/audio"), {
+        method: "POST",
+        body: { audio, revision: state.project.revision },
+      });
+      $("#dialog").close();
+      render();
+      toast("오디오 스트림을 확인하고 추가했습니다");
     },
   );
 }

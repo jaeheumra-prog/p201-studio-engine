@@ -52,3 +52,14 @@
 - v0.2 Windows 빌드 work/windows-v020/P201-Studio. 독립 실행파일 smoke 검증에서 health/UI/schema/Mock/승인/기술QC/OTIO/ZIP복원/내장FFmpeg 렌더 전부 통과(work/frozen-v020-smoke/result.json).
 - v0.2 wheel/sdist 빌드 성공(work/python-v020). GitHub CI에도 실행파일 smoke 검사와 고지 파일 포함 단계를 추가. 원격 CI 실행은 아직 미검증.
 - 개발 서버는 work/ui-data, port 8201, 마지막 PID 32080 / exec session 44021. 이후 Typed QC 변경을 반영하려면 재시작할 것.
+
+### 19:00 KST v0.3.0
+- audio.py 추가: 소스의 실제 오디오 스트림/길이/sample rate/codec 검사, 트림·시작 위치·게인·페이드, 최대 32클립 믹싱. AAC 192k / 48kHz stereo 출력, 최종 피크 리미터. 오디오가 없으면 기존 무음 프리뷰 유지.
+- AudioSpec에 label/trim_in/duration/fade_in/fade_out 추가. 오디오 ID 중복 검증. 소스 인점·길이·페이드·타임라인 범위 오류 안내. M4A/AAC 파일 확장자 지원.
+- 타임라인에 가져오기/기존 자산 선택/오디오 필드 편집/원본 미리듣기 UI 추가. 미저장 변경 처리에 포함. 원본 영상 소리는 명시적으로 오디오 클립에 등록한 경우에만 사용.
+- OTIO 오디오 source_range 및 gap을 48kHz RationalTime으로 내보내 fractional-second 배치 보존. gain/fade는 P201 metadata에 기록.
+- 19 tests passed. 실제 비음악성 클릭 2개 fixture를 트림/지연/감쇠해 MP4 렌더 후 PCM 재디코딩, peak가 예상 .75s ±.03에 있는지 검증. 실제 오디오 검사, 범위 오류, OTIO 인점·길이·.1s gap, ZIP 복원 통과. 새 음악이나 음성을 생성하지 않았고 외부 음악을 가져오지 않음.
+- Chrome에서 Audio validation 테스트 프로젝트: 기존 오디오 자산 선택 → 시작 .5s / 인점 .25s / 길이 .5s / -6dB 등록 → fade .05s 수정·저장 → 오디오 포함 MP4 렌더 완료. Console error 없음. 테스트 미디어/DB는 work/ui-data에만 있고 배포에 포함하지 않음.
+- Windows build work/windows-v030-final/P201-Studio. scripts/smoke_frozen.py가 독립 EXE의 오디오 등록/실제 AAC 믹스 확인까지 포함해 통과(work/frozen-v030-smoke/result.json).
+- 격리되지 않은 Python 빌드 시 build 환경의 wheel 미설치를 확인, 정상 격리 빌드로 재실행. runtime 의존성 변경 없음. 문서는 docs/AUDIO.md 추가.
+- 개발 서버는 port 8201, work/ui-data, 마지막 PID 20284 / exec session 86612. PID는 재시작마다 달라지므로 프로세스 command line을 확인할 것.

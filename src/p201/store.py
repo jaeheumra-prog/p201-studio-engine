@@ -140,6 +140,8 @@ class Store:
             ".mp3",
             ".ogg",
             ".flac",
+            ".m4a",
+            ".aac",
             ".glb",
             ".blend",
             ".exr",

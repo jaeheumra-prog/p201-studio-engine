@@ -19,10 +19,12 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import __version__
 from .adapters import ComfyUIAdapter, ManualAdapter, MockAdapter, prepare_comfy
+from .audio import probe_audio, resolve_duration
 from .compiler import compile_prompt, demo_project, plan_script, route
 from .exporter import archive_project, export_otio, import_archive, media_ids, render_preview
 from .models import (
     SCHEMAS,
+    AudioSpec,
     GenerationRun,
     ProjectSpec,
     Protocol,
@@ -79,6 +81,11 @@ class ComfyConfig(Protocol):
     base_url: str = "http://127.0.0.1:8188"
     workflow: dict = Field(default_factory=dict)
     bindings: list[dict[str, str]] = Field(default_factory=list)
+
+
+class AudioPlacement(Protocol):
+    audio: AudioSpec
+    revision: int = Field(ge=1)
 
 
 def create_app(data_dir: Path | None = None):
@@ -552,6 +559,20 @@ def create_app(data_dir: Path | None = None):
     def media_info(media_id: str):
         return store.media(media_id)
 
+    @app.get("/api/media/{media_id}/audio-info")
+    async def audio_info(media_id: str):
+        return await run_in_threadpool(probe_audio, store, media_id)
+
+    @app.post("/api/projects/{project_id}/audio", status_code=201)
+    async def add_audio(project_id: str, body: AudioPlacement):
+        p = checked_project(project_id, body.revision)
+        duration = sum(clip.duration for clip in p.timeline.clips)
+        await run_in_threadpool(resolve_duration, store, body.audio, duration)
+        with store.lock:
+            p = checked_project(project_id, body.revision)
+            p.timeline.audio.append(body.audio)
+            return store.save(p)
+
     @app.post("/api/projects/{project_id}/shots/{shot_id}/takes", status_code=201)
     def import_take(project_id: str, shot_id: str, body: ImportTake):
         meta = store.media(body.media_id)
@@ -651,7 +672,7 @@ def create_app(data_dir: Path | None = None):
             path = await run_in_threadpool(archive_project, store, p)
             return FileResponse(path, filename=path.name)
         if format == "otio":
-            content = export_otio(store, p)
+            content = await run_in_threadpool(export_otio, store, p)
             return Response(
                 content,
                 media_type="application/json",
@@ -680,7 +701,10 @@ def create_app(data_dir: Path | None = None):
                         "status": "succeeded",
                         "path": str(path.relative_to(store.exports_dir)),
                         **metadata,
-                        "note": "Silent 1280x720 editorial preview; no audio mix or final master.",
+                        "audio_tracks": len(p.timeline.audio),
+                        "note": "1280x720 editorial preview with user-provided AAC audio mix."
+                        if p.timeline.audio
+                        else "Silent 1280x720 editorial preview.",
                     },
                 )
             except Exception as exc:  # noqa: BLE001 -- persist export errors instead of losing a background task

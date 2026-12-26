@@ -1,4 +1,4 @@
-"""Portable archives, real OTIO interchange, and silent FFmpeg previews."""
+"""Portable archives, OTIO interchange and picture/audio editorial previews."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ import imageio_ffmpeg
 import opentimelineio as otio
 
 from .adapters import MockAdapter
+from .audio import mix_audio, resolve_duration
 from .models import ProjectSpec, uid
 from .store import Store
 
@@ -75,23 +76,39 @@ def export_otio(store: Store, project: ProjectSpec):
             )
         )
     timeline.tracks.append(track)
+    timeline_duration = sum(clip.duration for clip in project.timeline.clips)
+    audio_rate = 48000
     for audio in project.timeline.audio:
+        audio_duration = resolve_duration(store, audio, timeline_duration)
         a_track = otio.schema.Track(name=audio.kind, kind=otio.schema.TrackKind.Audio)
         if audio.start_seconds:
             a_track.append(
                 otio.schema.Gap(
                     source_range=otio.opentime.TimeRange(
-                        duration=otio.opentime.RationalTime(round(audio.start_seconds * rate), rate)
+                        duration=otio.opentime.RationalTime(
+                            round(audio.start_seconds * audio_rate), audio_rate
+                        )
                     )
                 )
             )
         a_track.append(
             otio.schema.Clip(
-                name=audio.audio_id,
+                name=audio.label,
                 media_reference=otio.schema.ExternalReference(
                     target_url=f"media/{store.media(audio.media_id)['stored_name']}"
                 ),
-                metadata={"p201": {"gain_db": audio.gain_db}},
+                source_range=otio.opentime.TimeRange(
+                    otio.opentime.RationalTime(round(audio.trim_in * audio_rate), audio_rate),
+                    otio.opentime.RationalTime(round(audio_duration * audio_rate), audio_rate),
+                ),
+                metadata={
+                    "p201": {
+                        "audio_id": audio.audio_id,
+                        "gain_db": audio.gain_db,
+                        "fade_in": audio.fade_in,
+                        "fade_out": audio.fade_out,
+                    }
+                },
             )
         )
         timeline.tracks.append(a_track)
@@ -179,7 +196,9 @@ def render_preview(store: Store, project: ProjectSpec):
         capture_output=True,
         timeout=180,
     )
-    return output
+    return mix_audio(
+        store, output, project.timeline.audio, sum(clip.duration for clip in project.timeline.clips)
+    )
 
 
 def import_archive(store: Store, content: bytes):
