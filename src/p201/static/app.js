@@ -42,6 +42,9 @@ const labels = {
   succeeded: "완료",
   failed: "실패",
   cancelled: "취소",
+  pass: "정상",
+  warning: "확인 필요",
+  fail: "읽기 실패",
 };
 const badge = (status) =>
   `<span class="badge ${esc(status)}">${esc(labels[status] || status)}</span>`;
@@ -209,10 +212,19 @@ function bind(id, fn) {
   if (el) el.onclick = () => action(fn);
 }
 function modal(html, onSubmit) {
+  if ($("#dialog").open) $("#dialog").close();
   $("#dialog-body").innerHTML =
     `<button class="dialog-close" aria-label="닫기">×</button>${html}`;
   $("#dialog").showModal();
   associateLabels($("#dialog"));
+  const references = $('#dialog textarea[name="references"]');
+  if (references && state.project) {
+    references.insertAdjacentHTML(
+      "beforebegin",
+      referenceFields(JSON.parse(references.value)),
+    );
+    associateLabels($("#dialog"));
+  }
   $("#dialog .dialog-close").onclick = () => $("#dialog").close();
   $("#dialog")
     .querySelectorAll("[data-close]")
@@ -341,6 +353,9 @@ function renderScript() {
       "장면별 공백 또는 INT. / EXT. 제목을 기준으로 분리합니다.",
     ) +
     `<div class="split"><div class="panel"><label for="script">시나리오</label><textarea id="script" style="min-height:430px" placeholder="EXT. LONDON ALLEY — NIGHT&#10;Fog drifts across the stones.">${esc(p.script)}</textarea><div class="actions" style="margin-top:16px"><button id="save-script">시나리오 저장</button><button id="plan-script" class="primary">샷 분해 미리보기 →</button></div></div><div><div class="panel"><div class="eyebrow">BASELINE PLANNER</div><h2>설계의 출발점</h2><p class="muted small">규칙 기반 분석으로 장면과 샷의 초안을 만듭니다. 문장 분리 결과를 확인하고 추가한 뒤 샷 보드에서 수정하세요.</p><label>기본 샷 길이 (초)</label><input id="shot-seconds" type="number" value="4" min="0.1" max="120" step="0.1"><div class="notice">LLM을 호출하지 않습니다. 새로운 시퀀스로 추가하며, 기존 샷을 덮어쓰지 않습니다.</div></div><div class="panel"><h3>장면 목록</h3>${p.scenes.map((s) => `<p class="small">${esc(s.title)}<br><span class="muted">${p.shots.filter((sh) => sh.scene_id === s.scene_id).length} shots</span></p>`).join("")}</div></div></div>`;
+  $("#content .page-top .actions").innerHTML =
+    '<button id="manage-scenes">장면 / 시퀀스 관리</button>';
+  bind("manage-scenes", async () => manageScenes());
   bind("save-script", async () => {
     state.project.script = $("#script").value;
     await saveProject();
@@ -505,6 +520,19 @@ function renderBoard() {
       '<button id="new-shot" class="primary">＋ 샷 추가</button>',
     ) +
     `<div class="split"><div><div class="shot-grid">${p.shots.map((x, i) => `<button class="shot-card ${s?.shot_id === x.shot_id ? "selected" : ""}" data-shot="${esc(x.shot_id)}"><div class="shot-image">${thumb(shotMedia(x))}<span class="shot-num">${String(i + 1).padStart(3, "0")} / ${esc(x.camera.shot_size)}</span></div><div class="shot-meta"><div class="row"><span class="grow">${esc(x.title)}</span>${badge(x.status)}</div><small>${esc(x.shot_id)} · ${x.duration}s</small></div></button>`).join("") || '<div class="empty">첫 번째 샷을 추가하세요.</div>'}</div></div>${s ? `<aside class="detail-sticky"><div class="panel"><div class="eyebrow">SHOT INSPECTOR</div><h2>${esc(s.title)}</h2><p class="muted small">${esc(s.shot_id)}</p><div class="row">${badge(s.status)}<span class="muted small">${s.duration}s · ${s.fps}fps · ${esc(s.aspect_ratio)}</span></div><div class="divider"></div><p class="small">${esc(s.narrative_intent || "연출 의도를 입력하세요.")}</p><p class="muted small">${esc(s.camera.shot_size)} / ${s.camera.focal_length_mm}mm<br>${esc(s.camera.movement)} / ${esc(s.camera.angle)}</p><div class="actions"><button id="edit-shot">샷 편집</button><button id="compile-shot">프롬프트 보기</button></div><div class="divider"></div><label>생성 방식</label><select id="adapter"><option value="mock">Mock · 스토리보드 도형</option><option value="manual">Manual · 외부 결과 등록</option><option value="comfyui">ComfyUI · 워크플로 실행</option></select><p class="field-help">후보 ${s.generation.candidate_count}개 · seed ${s.generation.seed}</p><div class="actions" style="margin-top:13px"><button id="approve-shot" class="gold">샷 승인</button><button id="generate" class="primary">생성 →</button></div><button id="import-take" class="quiet" style="margin-top:12px">외부 결과물 가져오기 ↗</button></div></aside>` : ""}</div>`;
+  $("#new-shot").insertAdjacentHTML(
+    "beforebegin",
+    '<button id="batch-storyboards">누락된 도형 스토리보드 생성</button>',
+  );
+  bind("batch-storyboards", async () => {
+    const result = await api(purl("/storyboards"), {
+      method: "POST",
+      body: { revision: p.revision },
+    });
+    state.project = await api(purl());
+    if (result.run_ids.length) chooseTab("Generation");
+    else toast("테이크가 없는 대기 샷이 없습니다");
+  });
   bind("new-shot", async () => editShot());
   if (s) {
     bind("edit-shot", async () => editShot(s.shot_id));
@@ -620,7 +648,7 @@ function editShot(id) {
         seed: Number(f.get("seed")),
         workflow: f.get("workflow"),
       };
-      next.references = JSON.parse(f.get("references"));
+      next.references = await readReferenceFields(f);
       next.style_override = JSON.parse(f.get("style_override"));
       next.status = "planned";
       next.approved_take_id = null;
@@ -692,6 +720,31 @@ function renderGeneration() {
         .join("") ||
       '<tr><td colspan="5"><div class="empty">샷 보드에서 첫 생성 작업을 시작하세요.</div></td></tr>'
     }</tbody></table></div></div><div class="notice">ComfyUI의 실행 중 작업은 ComfyUI 화면에서 중단하세요. 다른 작업에 영향을 주는 서버 전체 interrupt는 보내지 않습니다.</div>`;
+  $("#content")
+    .querySelectorAll("[data-run]")
+    .forEach((button) => {
+      const run = p.runs.find((run) => run.run_id === button.dataset.run);
+      if (["failed", "cancelled"].includes(run.status)) {
+        button.insertAdjacentHTML(
+          "beforebegin",
+          `<button data-retry="${esc(run.run_id)}">동일 설정 재시도</button>`,
+        );
+      }
+    });
+  $("#content")
+    .querySelectorAll("[data-retry]")
+    .forEach(
+      (button) =>
+        (button.onclick = () =>
+          action(async () => {
+            await api(purl(`/runs/${button.dataset.retry}/retry`), {
+              method: "POST",
+              body: { revision: state.project.revision },
+            });
+            state.project = await api(purl());
+            render();
+          })),
+    );
   bind("refresh-runs", refreshRuns);
   $("#content")
     .querySelectorAll("[data-cancel]")
@@ -761,6 +814,29 @@ function renderReview() {
         )
         .join("") || '<span class="muted small">리뷰 기록이 없습니다.</span>'
     }</div>`;
+  $("#content")
+    .querySelectorAll(".take-card")
+    .forEach((card) => {
+      const id = card.querySelector("[data-review]")?.dataset.review;
+      const take = takes.find((t) => t.take_id === id);
+      if (take)
+        card
+          .querySelector(".take-body")
+          .insertAdjacentHTML("beforeend", qcMarkup(take));
+    });
+  $("#content")
+    .querySelectorAll("[data-qc]")
+    .forEach(
+      (button) =>
+        (button.onclick = () =>
+          action(async () => {
+            state.project = await api(purl(`/takes/${button.dataset.qc}/qc`), {
+              method: "POST",
+            });
+            render();
+            toast("미디어 기술 검사를 저장했습니다");
+          })),
+    );
   $("#review-shot").onchange = (e) => {
     state.shot = e.target.value;
     renderReview();
@@ -1029,3 +1105,186 @@ action(async () => {
     await loadProject(state.projects[0].project_id);
   else render();
 });
+
+function qcMarkup(take) {
+  const qc = take.technical_qc;
+  const shot = state.project.shots.find(
+    (shot) => shot.shot_id === take.shot_id,
+  );
+  const stale =
+    qc &&
+    (qc.expected.duration !== shot.duration ||
+      qc.expected.fps !== shot.fps ||
+      qc.expected.aspect_ratio !== shot.aspect_ratio);
+  return `<div class="divider"></div><div class="row"><span class="small grow">기술 검사 ${qc ? badge(stale ? "warning" : qc.verdict) : '<span class="muted">미검사</span>'}</span><button class="quiet" data-qc="${esc(take.take_id)}">${qc ? "다시 검사" : "파일 검사"}</button></div>${stale ? '<p class="field-help">검사 이후 샷 규격이 변경됐습니다. 현재 규격으로 다시 검사하세요.</p>' : ""}${
+    qc
+      ? `<p class="muted small">${esc(qc.measurements.width || "?")} × ${esc(qc.measurements.height || "?")}${qc.measurements.fps ? " · " + esc(qc.measurements.fps) + "fps" : ""}${qc.measurements.duration ? " · " + esc(qc.measurements.duration) + "s" : ""}</p>${qc.checks
+          .filter((c) => c.status !== "pass")
+          .map(
+            (c) => `<p class="small">${badge(c.status)} ${esc(c.detail)}</p>`,
+          )
+          .join(
+            "",
+          )}<p class="field-help">파일 규격과 첫 프레임 검사입니다. 인물·스타일·시간 일관성 AI 평가는 수행하지 않습니다.</p>`
+      : ""
+  }`;
+}
+
+function referenceFields(refs) {
+  const p = state.project;
+  const candidates = new Map();
+  p.assets
+    .filter((a) => !["audio", "workflow", "3d"].includes(a.kind))
+    .forEach((a) =>
+      a.references.forEach((id, i) =>
+        candidates.set(id, `${a.name} / reference ${i + 1}`),
+      ),
+    );
+  p.takes.forEach((t) =>
+    candidates.set(
+      t.media_id,
+      `${p.shots.find((s) => s.shot_id === t.shot_id)?.title || t.shot_id} / ${t.label} / ${t.take_id.slice(-6)}`,
+    ),
+  );
+  Object.values(refs)
+    .filter((id) => id?.startsWith("MEDIA_"))
+    .forEach((id) => {
+      if (!candidates.has(id)) candidates.set(id, id);
+    });
+  return `<div class="panel" style="margin-top:18px"><h3>샷 레퍼런스 연결</h3><p class="field-help">등록된 파일을 선택하거나 새 파일을 업로드합니다. 이 선택은 아래 고급 JSON보다 우선합니다.</p>${[
+    ["start_frame", "시작 프레임"],
+    ["end_frame", "끝 프레임"],
+    ["depth", "Depth 조건"],
+    ["pose", "Pose 조건"],
+    ["source_video", "원본 영상"],
+  ]
+    .map(
+      ([key, label]) =>
+        `<label>${label}</label><select name="ref_${key}"><option value="">미지정</option>${Array.from(
+          candidates,
+        )
+          .map(
+            ([id, name]) =>
+              `<option value="${esc(id)}" ${refs[key] === id ? "selected" : ""}>${esc(name)}</option>`,
+          )
+          .join(
+            "",
+          )}</select><input name="ref_file_${key}" type="file" accept="${key === "source_video" ? ".mp4,.mov,.webm,.mkv" : ".png,.jpg,.jpeg,.webp,.exr"}" aria-label="${label} 파일 업로드" style="margin-top:5px">`,
+    )
+    .join(
+      "",
+    )}<label>이전 샷</label><select name="ref_previous_shot"><option value="">미지정</option>${p.shots.map((s) => `<option value="${esc(s.shot_id)}" ${refs.previous_shot === s.shot_id ? "selected" : ""}>${esc(s.title)} (${esc(s.shot_id)})</option>`).join("")}</select></div>`;
+}
+
+async function readReferenceFields(form) {
+  const refs = JSON.parse(form.get("references"));
+  for (const key of [
+    "start_frame",
+    "end_frame",
+    "depth",
+    "pose",
+    "source_video",
+    "previous_shot",
+  ]) {
+    if (form.has("ref_" + key)) refs[key] = form.get("ref_" + key) || null;
+    const file = form.get("ref_file_" + key);
+    if (file instanceof File && file.size) {
+      const upload = new FormData();
+      upload.append("file", file);
+      refs[key] = (
+        await api("/api/media", { method: "POST", body: upload })
+      ).id;
+    }
+  }
+  return refs;
+}
+
+function manageScenes() {
+  const p = state.project;
+  modal(
+    `<h2>장면 / 시퀀스</h2><p class="muted small">제작 계층과 장면별 스타일을 편집합니다.</p><div class="actions"><button id="add-sequence">＋ 시퀀스</button><button id="add-scene">＋ 장면</button></div>${p.sequences
+      .map(
+        (seq) =>
+          `<div class="panel" style="margin-top:16px"><div class="row"><h3 class="grow" style="margin:0">${esc(seq.title)}</h3><button class="quiet" data-sequence="${esc(seq.sequence_id)}">편집</button></div>${
+            p.scenes
+              .filter((s) => s.sequence_id === seq.sequence_id)
+              .map(
+                (s) =>
+                  `<div class="step" style="margin-top:10px"><span class="grow small">${esc(s.title)}<br><span class="muted">${p.shots.filter((sh) => sh.scene_id === s.scene_id).length} shots · ${esc(s.location)}</span></span><button class="quiet" data-scene="${esc(s.scene_id)}">편집</button></div>`,
+              )
+              .join("") || '<p class="muted small">장면을 추가하세요.</p>'
+          }</div>`,
+      )
+      .join("")}`,
+  );
+  $("#add-sequence").onclick = () => editSequence();
+  $("#add-scene").onclick = () => editScene();
+  $("#dialog")
+    .querySelectorAll("[data-sequence]")
+    .forEach((b) => (b.onclick = () => editSequence(b.dataset.sequence)));
+  $("#dialog")
+    .querySelectorAll("[data-scene]")
+    .forEach((b) => (b.onclick = () => editScene(b.dataset.scene)));
+}
+
+function editSequence(id) {
+  const p = state.project;
+  const seq = p.sequences.find((s) => s.sequence_id === id) || {
+    sequence_id: "SEQ_" + crypto.randomUUID().slice(0, 8),
+    title: "New sequence",
+    style_override: {},
+  };
+  modal(
+    `<h2>${id ? "시퀀스 편집" : "시퀀스 추가"}</h2><form><label>이름</label><input name="title" required value="${esc(seq.title)}"><label>스타일 override (JSON)</label><textarea name="style" class="code" rows="8">${esc(JSON.stringify(seq.style_override, null, 2))}</textarea><div class="dialog-actions"><button type="button" data-close>취소</button><button class="primary">저장</button></div></form>`,
+    async (form) => {
+      const draft = structuredClone(p),
+        next = {
+          ...seq,
+          title: form.get("title"),
+          style_override: JSON.parse(form.get("style")),
+        };
+      const index = draft.sequences.findIndex((s) => s.sequence_id === id);
+      if (index >= 0) draft.sequences[index] = next;
+      else draft.sequences.push(next);
+      state.project = await api(purl(), { method: "PUT", body: draft });
+      $("#dialog").close();
+      render();
+      manageScenes();
+    },
+  );
+}
+
+function editScene(id) {
+  const p = state.project;
+  const scene = p.scenes.find((s) => s.scene_id === id) || {
+    scene_id: "SC_" + crypto.randomUUID().slice(0, 8),
+    sequence_id: p.sequences[0]?.sequence_id,
+    title: "New scene",
+    script: "",
+    location: "",
+    emotional_arc: "",
+    style_override: {},
+  };
+  modal(
+    `<h2>${id ? "장면 편집" : "장면 추가"}</h2><form><label>이름</label><input name="title" required value="${esc(scene.title)}"><label>시퀀스</label><select name="sequence_id">${p.sequences.map((seq) => `<option value="${esc(seq.sequence_id)}" ${scene.sequence_id === seq.sequence_id ? "selected" : ""}>${esc(seq.title)}</option>`).join("")}</select><label>공간 / 시간</label><input name="location" value="${esc(scene.location)}"><label>감정 변화</label><input name="emotional_arc" value="${esc(scene.emotional_arc)}"><label>장면 시나리오</label><textarea name="script" rows="6">${esc(scene.script)}</textarea><label>스타일 override (JSON)</label><textarea name="style" class="code" rows="6">${esc(JSON.stringify(scene.style_override, null, 2))}</textarea><div class="dialog-actions"><button type="button" data-close>취소</button><button class="primary">저장</button></div></form>`,
+    async (form) => {
+      const draft = structuredClone(p),
+        next = {
+          ...scene,
+          title: form.get("title"),
+          sequence_id: form.get("sequence_id"),
+          location: form.get("location"),
+          emotional_arc: form.get("emotional_arc"),
+          script: form.get("script"),
+          style_override: JSON.parse(form.get("style")),
+        };
+      const index = draft.scenes.findIndex((s) => s.scene_id === id);
+      if (index >= 0) draft.scenes[index] = next;
+      else draft.scenes.push(next);
+      state.project = await api(purl(), { method: "PUT", body: draft });
+      $("#dialog").close();
+      render();
+      manageScenes();
+    },
+  );
+}

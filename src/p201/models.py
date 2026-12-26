@@ -157,6 +157,22 @@ class ReviewSpec(Protocol):
     created_at: str = Field(default_factory=now)
 
 
+class QCCheck(Protocol):
+    name: str
+    status: Literal["pass", "warning", "fail"]
+    detail: str
+
+
+class TechnicalQC(Protocol):
+    checked_at: str = Field(default_factory=now)
+    kind: Literal["technical_media_checks"] = "technical_media_checks"
+    verdict: Literal["pass", "warning", "fail"]
+    measurements: dict[str, str | int | float | None] = Field(default_factory=dict)
+    expected: dict[str, str | int | float] = Field(default_factory=dict)
+    checks: list[QCCheck] = Field(default_factory=list)
+    limitations: list[str] = Field(default_factory=list)
+
+
 class TakeSpec(Protocol):
     take_id: Identifier = Field(default_factory=lambda: uid("TAKE"))
     shot_id: Identifier
@@ -167,6 +183,7 @@ class TakeSpec(Protocol):
     provider: str = "manual"
     prompt: str = ""
     seed: int | None = None
+    technical_qc: TechnicalQC | None = None
     created_at: str = Field(default_factory=now)
 
 
@@ -293,5 +310,6 @@ SCHEMAS = {
         GenerationRun,
         ReviewSpec,
         TimelineSpec,
+        TechnicalQC,
     ]
 }

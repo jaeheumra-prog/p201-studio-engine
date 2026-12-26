@@ -72,6 +72,9 @@ with tempfile.TemporaryDirectory(dir=args.work_dir) as directory:
                 response.raise_for_status()
                 p = response.json()
                 assert p["shots"][0]["status"] == "final"
+                measured = client.post(base + f"/takes/{p['takes'][0]['take_id']}/qc")
+                measured.raise_for_status()
+                assert measured.json()["takes"][0]["technical_qc"]["measurements"]["width"] == 1280
                 response = client.get(base + "/export/otio")
                 response.raise_for_status()
                 assert json.loads(response.text)["OTIO_SCHEMA"].startswith("Timeline.")
@@ -98,6 +101,7 @@ with tempfile.TemporaryDirectory(dir=args.work_dir) as directory:
                     "schemas": True,
                     "mock_generation": True,
                     "take_approval": True,
+                    "technical_qc": True,
                     "otio": True,
                     "zip_restore": True,
                     "bundled_ffmpeg_mp4": True,

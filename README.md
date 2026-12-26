@@ -8,7 +8,7 @@
 
 ### Windows 실행 패키지
 
-`p201-studio-engine-windows-v0.1.0.zip`을 **먼저 압축 해제**하고 `P201-Studio.exe`를 실행하세요. Python이나 GPU 없이 Mock/Manual 기능을 사용합니다. 자동으로 열린 브라우저에서 `http://127.0.0.1:8201`을 사용합니다. 콘솔을 닫으면 서버가 종료됩니다.
+`p201-studio-engine-windows-v0.2.0.zip`을 **먼저 압축 해제**하고 `P201-Studio.exe`를 실행하세요. Python이나 GPU 없이 Mock/Manual 기능을 사용합니다. 자동으로 열린 브라우저에서 `http://127.0.0.1:8201`을 사용합니다. 콘솔을 닫으면 서버가 종료됩니다.
 
 프로그램 옆 `data/`가 데이터 폴더입니다. 프로그램 폴더는 문서 등 쓰기 가능한 위치에 두세요. 업데이트 전에 프로젝트 ZIP을 내보내거나 프로그램 종료 후 `data/` 전체를 복사하세요. `_internal/`을 삭제하거나 EXE만 따로 옮기면 안 됩니다.
 
@@ -22,6 +22,8 @@ cd p201-studio-engine
 ```
 
 위 GitHub 주소는 예시입니다. 이 저장소는 로컬에 준비되며 원격 업로드는 별도로 진행합니다. ZIP 사용 시 압축을 푼 프로젝트 폴더에서 다음을 실행합니다.
+
+함께 제공되는 Git bundle은 원격 저장소 없이 clone할 수 있습니다: `git clone /path/to/p201-studio-engine-v0.2.0.bundle p201-studio-engine`. 이후 본인의 GitHub 저장소 주소를 origin으로 설정하면 됩니다.
 
 Windows: `Run-P201.bat`를 더블클릭합니다. 첫 실행에는 인터넷으로 의존성을 설치합니다.
 
@@ -58,7 +60,7 @@ p201
 
 | 영역 | 현재 동작 |
 | --- | --- |
-| Core protocol | Pydantic 모델, 관계 검증, JSON Schema 14종 |
+| Core protocol | Pydantic 모델, 관계 검증, JSON Schema 15종 |
 | Production hierarchy | Project / Sequence / Scene / Shot / Take / Asset |
 | Persistence | SQLite, 버전 이력, 이전 버전 복원, 수정 충돌 감지 |
 | Assets | 캐릭터, 공간, 스타일, 소품, 오디오, 워크플로, 3D 메타데이터와 파일 참조 |
@@ -68,10 +70,16 @@ p201
 | Router | 조건에 따라 T2V / I2V / 3D-guided / V2V / CG 권고 |
 | Adapters | Mock PNG / Manual 가져오기 / ComfyUI HTTP API |
 | Review | 테이크 선택, 최종 승인, 유지·변경 항목 기록 |
+| Technical QC | 이미지 해상도·화면비, 영상 길이·FPS·첫 프레임 디코딩을 실제 파일로 검사 |
+| Scene management | 시퀀스·장면 생성과 편집, 계층별 스타일 override |
+| References | 등록 파일 선택 또는 업로드로 시작/끝 프레임·Depth/Pose·원본 영상 연결 |
+| Batch / retry | 누락된 Mock 스토리보드 최대 32샷 일괄 생성, 실패/취소 작업 동일 설정 재시도 |
 | Timeline | 클립 순서·인점·길이·테이크 선택 |
 | Export | JSON, 미디어 포함 ZIP, OpenTimelineIO, FFmpeg 무음 MP4 |
 
 **외부 클라우드 모델, LLM 플래너, Blender 자동화, 음성·음악 생성, 얼굴 유사도·시간 일관성 AI 평가, 팀 로그인·동기화, 최종 마스터와 오디오 믹싱은 미구현**입니다. 관련 데이터 필드가 존재하는 것과 해당 기능의 실행을 구분합니다. 모델 조건 지원과 편집기 호환성은 사용하는 환경에서 확인해야 합니다.
+
+기술 검사는 실제 파일 규격과 첫 프레임 읽기 결과를 표시하며, 전체 영상의 손상 여부나 인물·스타일·시간 일관성을 보증하지 않습니다. 경고가 있어도 최종 선택은 감독이 합니다. 재시도는 원래 입력 스냅샷과 시드를 사용해 새 실행 이력을 만듭니다. 외부 생성 재시도에는 샷 승인이 필요하며 서비스 비용이 다시 발생할 수 있습니다.
 
 ## ComfyUI 연결
 

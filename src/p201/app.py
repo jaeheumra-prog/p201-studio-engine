@@ -34,6 +34,7 @@ from .models import (
     now,
     uid,
 )
+from .qc import inspect_media
 from .store import ConflictError, Store
 
 
@@ -177,6 +178,14 @@ def create_app(data_dir: Path | None = None):
             for key, value in changes.items():
                 setattr(run, key, value)
             run.updated_at = now()
+            if run.status in {"failed", "cancelled"}:
+                shot = get_shot(project, run.shot_id)
+                active = any(
+                    r.shot_id == run.shot_id and r.status in {"queued", "running"} for r in project.runs
+                )
+                if not active and shot.status == "generating":
+                    previous = run.workflow_snapshot.get("shot", {}).get("status", "planned")
+                    shot.status = previous if previous != "generating" else "planned"
             store.save(project)
             return run
 
@@ -439,6 +448,75 @@ def create_app(data_dir: Path | None = None):
         await refresh_run(project_id, run_id)
         return store.get(project_id)
 
+    @app.post("/api/projects/{project_id}/storyboards", status_code=202)
+    async def missing_storyboards(project_id: str, body: RevisionRequest):
+        with store.lock:
+            p = checked_project(project_id, body.revision)
+            existing = {take.shot_id for take in p.takes}
+            active = {run.shot_id for run in p.runs if run.status in {"queued", "running"}}
+            targets = [shot for shot in p.shots if shot.shot_id not in existing | active][:32]
+            created = []
+            for shot in targets:
+                compiled = compile_prompt(p, shot)
+                run = GenerationRun(
+                    shot_id=shot.shot_id,
+                    adapter="mock",
+                    prompt=compiled["prompt"],
+                    negative_prompt=compiled["negative_prompt"],
+                    seed=shot.generation.seed,
+                    workflow_snapshot={
+                        "shot": shot.model_dump(),
+                        "project_title": p.title,
+                        "project_revision": p.revision,
+                        "asset_versions": {a.asset_id: a.version for a in p.assets},
+                        "references": compiled["references"],
+                        "batch": "missing_storyboards",
+                    },
+                )
+                p.runs.append(run)
+                shot.status = "generating"
+                created.append(run)
+            if created:
+                store.save(p)
+        for run in created:
+            launch(run.run_id, execute(project_id, run.shot_id, run.run_id))
+        return {
+            "run_ids": [run.run_id for run in created],
+            "note": "One labelled mock frame per missing shot; at most 32 per batch.",
+        }
+
+    @app.post("/api/projects/{project_id}/runs/{run_id}/retry", status_code=202)
+    async def retry(project_id: str, run_id: str, body: RevisionRequest):
+        with store.lock:
+            p = checked_project(project_id, body.revision)
+            old = next((run for run in p.runs if run.run_id == run_id), None)
+            if not old:
+                raise KeyError("Run not found")
+            if old.status not in {"failed", "cancelled"}:
+                raise ConflictError("Only failed or cancelled runs can be retried")
+            shot = get_shot(p, old.shot_id)
+            if any(run.shot_id == old.shot_id and run.status in {"queued", "running"} for run in p.runs):
+                raise ConflictError("Shot already has an active generation")
+            if old.adapter == "comfyui" and shot.status not in {"approved", "final"}:
+                raise ConflictError("Approve the shot before retrying external generation")
+            if "shot" not in old.workflow_snapshot:
+                raise ValueError(
+                    "This old run has no input snapshot. Start a new generation from the shot board."
+                )
+            run = GenerationRun(
+                shot_id=old.shot_id,
+                adapter=old.adapter,
+                prompt=old.prompt,
+                negative_prompt=old.negative_prompt,
+                seed=old.seed,
+                workflow_snapshot={**old.workflow_snapshot, "retry_of": old.run_id},
+            )
+            p.runs.append(run)
+            shot.status = "generating"
+            store.save(p)
+        launch(run.run_id, execute(project_id, run.shot_id, run.run_id))
+        return {"run_ids": [run.run_id]}
+
     @app.post("/api/projects/{project_id}/runs/{run_id}/cancel")
     async def cancel(project_id: str, run_id: str):
         p = store.get(project_id)
@@ -520,6 +598,25 @@ def create_app(data_dir: Path | None = None):
             elif shot.approved_take_id == review.take_id:
                 shot.approved_take_id, shot.status = None, "review"
             return store.save(p)
+
+    @app.post("/api/projects/{project_id}/takes/{take_id}/qc")
+    async def technical_qc(project_id: str, take_id: str):
+        p = store.get(project_id)
+        take = next((take for take in p.takes if take.take_id == take_id), None)
+        if not take:
+            raise KeyError("Take not found")
+        inspected_shot = get_shot(p, take.shot_id)
+        info = store.media(take.media_id)
+        result = await run_in_threadpool(
+            inspect_media, store.media_path(take.media_id), info["mime"], inspected_shot
+        )
+        with store.lock:
+            current = store.get(project_id)
+            target = next((t for t in current.takes if t.take_id == take_id), None)
+            if not target:
+                raise ConflictError("Take was removed during inspection")
+            target.technical_qc = result
+            return store.save(current)
 
     @app.post("/api/import", status_code=201)
     async def import_project(file: Annotated[UploadFile, File()]):

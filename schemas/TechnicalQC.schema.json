@@ -1,0 +1,111 @@
+{
+  "$defs": {
+    "QCCheck": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "pass",
+            "warning",
+            "fail"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "detail": {
+          "title": "Detail",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "status",
+        "detail"
+      ],
+      "title": "QCCheck",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "checked_at": {
+      "title": "Checked At",
+      "type": "string"
+    },
+    "kind": {
+      "const": "technical_media_checks",
+      "default": "technical_media_checks",
+      "title": "Kind",
+      "type": "string"
+    },
+    "verdict": {
+      "enum": [
+        "pass",
+        "warning",
+        "fail"
+      ],
+      "title": "Verdict",
+      "type": "string"
+    },
+    "measurements": {
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "integer"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "title": "Measurements",
+      "type": "object"
+    },
+    "expected": {
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "integer"
+          },
+          {
+            "type": "number"
+          }
+        ]
+      },
+      "title": "Expected",
+      "type": "object"
+    },
+    "checks": {
+      "items": {
+        "$ref": "#/$defs/QCCheck"
+      },
+      "title": "Checks",
+      "type": "array"
+    },
+    "limitations": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Limitations",
+      "type": "array"
+    }
+  },
+  "required": [
+    "verdict"
+  ],
+  "title": "TechnicalQC",
+  "type": "object"
+}

@@ -41,3 +41,14 @@
 - 최신 UI에서 미저장 시나리오 표시 및 화면 이동 전 경고, 변경 버리고 이동, 서버 재시작 후 이전 MP4 다운로드 이력 표시를 실제 Chrome으로 검증.
 - 개발용 앱은 http://127.0.0.1:8201 에 남김. work/ui-data 사용. 마지막 시작 PID 20188 / exec session 30763. 브라우저 탭은 사용자 결과로 유지.
 - 원본 소스와 실행 패키지 ZIP을 outputs에 제공하고 로컬 Git baseline을 남긴 뒤, NEXT_STEPS의 P1 개선을 계속 진행하도록 예약.
+
+### 18:34 KST v0.2.0
+- 미디어 기술 검사 추가: 실제 이미지 크기/화면비, 영상 길이/FPS/첫 프레임 디코딩. TechnicalQC 모델과 JSON Schema로 결과 검증. AI 얼굴/스타일/시간 일관성 점수를 생성하지 않음. 샷 규격 변경 시 기존 검사 결과의 재검사 안내 표시.
+- 시퀀스/장면 생성·편집, 계층별 스타일 override UI 추가.
+- 샷 레퍼런스의 기존 미디어 선택 및 새 파일 업로드, 이전 샷 선택 UI 추가. Chrome에서 저장 후 compile 결과에 start_frame과 previous_shot, image_to_video 라우팅 반영 확인.
+- 테이크 없는 샷의 Mock 프레임을 최대 32개씩 일괄 생성. 실패/취소 실행을 원래 입력 스냅샷과 시드로 재시도. 실패/취소 후 샷 상태 복구.
+- 16 tests passed; ruff / JS 구문 검사 통과. 실제 동영상 디코딩 검사 테스트 포함. JSON Schema 15종 생성.
+- Chrome 검증: 누락 3샷 일괄 생성 완료, 실제 1280×720 검사 정상, 장면 위치 편집/저장, 레퍼런스 선택/저장/컴파일 확인. 브라우저 오류 없음.
+- v0.2 Windows 빌드 work/windows-v020/P201-Studio. 독립 실행파일 smoke 검증에서 health/UI/schema/Mock/승인/기술QC/OTIO/ZIP복원/내장FFmpeg 렌더 전부 통과(work/frozen-v020-smoke/result.json).
+- v0.2 wheel/sdist 빌드 성공(work/python-v020). GitHub CI에도 실행파일 smoke 검사와 고지 파일 포함 단계를 추가. 원격 CI 실행은 아직 미검증.
+- 개발 서버는 work/ui-data, port 8201, 마지막 PID 32080 / exec session 44021. 이후 Typed QC 변경을 반영하려면 재시작할 것.

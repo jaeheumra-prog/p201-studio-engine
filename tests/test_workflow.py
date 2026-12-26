@@ -14,7 +14,7 @@ from p201.adapters import ComfyUIAdapter, inject_workflow
 from p201.app import create_app
 from p201.compiler import compile_prompt, demo_project
 from p201.exporter import import_archive, render_preview
-from p201.models import GenerationRun, ProjectSpec, StyleSpec, TimelineClip
+from p201.models import GenerationRun, ProjectSpec, StyleSpec, TechnicalQC, TimelineClip
 from p201.store import ConflictError, Store
 
 
@@ -267,6 +267,13 @@ def test_real_silent_preview(tmp_path):
     assert metadata["size"] == (1280, 720)
     assert metadata["duration"] >= 0.45
     reader.close()
+    from p201.qc import inspect_media
+
+    measured = inspect_media(result, "video/mp4", p.shots[0])
+    assert measured["measurements"]["fps"] == 24
+    assert measured["measurements"]["width"] == 1280
+    assert any(check["name"] == "decode" and check["status"] == "pass" for check in measured["checks"])
+    assert any(check["name"] == "duration" and check["status"] == "warning" for check in measured["checks"])
 
 
 def test_restart_preserves_confirmed_jobs_and_marks_interrupted_work(tmp_path):
@@ -309,3 +316,63 @@ def test_generation_keeps_input_snapshot(client):
     assert run["workflow_snapshot"]["project_revision"] == p["revision"]
     assert run["workflow_snapshot"]["asset_versions"]["CHAR_EDMUND"] == 1
     assert result["takes"][0]["mime_type"] == "image/png"
+
+
+def test_missing_storyboards_and_measured_qc(client):
+    p = demo(client)
+    base = f"/api/projects/{p['project_id']}"
+    batch = client.post(base + "/storyboards", json={"revision": p["revision"]})
+    assert batch.status_code == 202, batch.text
+    assert len(batch.json()["run_ids"]) == 4
+    p = wait_for_takes(client, p["project_id"], 4)
+    result = client.post(base + f"/takes/{p['takes'][0]['take_id']}/qc")
+    assert result.status_code == 200, result.text
+    qc = result.json()["takes"][0]["technical_qc"]
+    assert qc["measurements"]["width"] == 1280
+    assert qc["verdict"] == "pass"
+    assert any(check["name"] == "decode" and check["status"] == "pass" for check in qc["checks"])
+    p = result.json()
+    again = client.post(base + "/storyboards", json={"revision": p["revision"]})
+    assert again.json()["run_ids"] == []
+
+
+def test_qc_reports_real_mismatch_and_corrupt_media(tmp_path):
+    from p201.qc import inspect_media
+
+    shot = demo_project().shots[0]
+    path = tmp_path / "square.png"
+    Image.new("RGB", (64, 64), "red").save(path)
+    qc = inspect_media(path, "image/png", shot)
+    assert qc["verdict"] == "warning"
+    assert any(check["name"] == "aspect_ratio" and check["status"] == "warning" for check in qc["checks"])
+    path.write_bytes(b"not actually an image")
+    assert inspect_media(path, "image/png", shot)["verdict"] == "fail"
+
+
+def test_retry_keeps_original_prompt_and_snapshot(client):
+    p = demo(client)
+    base = f"/api/projects/{p['project_id']}"
+    sid = p["shots"][0]["shot_id"]
+    response = client.post(
+        base + f"/shots/{sid}/generate", json={"adapter": "manual", "revision": p["revision"]}
+    )
+    run_id = response.json()["run_ids"][0]
+    for _ in range(100):
+        p = client.get(base).json()
+        if p["runs"][0]["status"] == "awaiting_import":
+            break
+        time.sleep(0.02)
+    p = client.post(base + f"/runs/{run_id}/cancel").json()
+    assert p["runs"][0]["status"] == "cancelled"
+    retried = client.post(base + f"/runs/{run_id}/retry", json={"revision": p["revision"]})
+    assert retried.status_code == 202, retried.text
+    p = client.get(base).json()
+    assert p["runs"][1]["prompt"] == p["runs"][0]["prompt"]
+    assert p["runs"][1]["workflow_snapshot"]["retry_of"] == run_id
+
+
+def test_qc_protocol_rejects_invalid_verdict():
+    with pytest.raises(ValueError):
+        TechnicalQC(verdict="perfect", checks=[])
+    with pytest.raises(ValueError):
+        TechnicalQC(verdict="pass", checks=[{"name": "decode", "status": "invented", "detail": "bad"}])

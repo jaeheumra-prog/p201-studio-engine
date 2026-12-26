@@ -26,4 +26,6 @@ Director reviews → Timeline → Project ZIP / OTIO / silent FFmpeg preview
 
 No cloud model, LLM, VLM score, Blender render or generated music is implicitly invoked. AudioSpec stores user-provided media placement; automatic audio production and mixing are deferred.
 
+`qc.py` measures image/video dimensions, video duration and FPS, and first-frame decoding. Results preserve the expected ShotSpec values and measurement timestamp on the take. It does not fabricate identity or temporal consistency scores. The browser also supports sequence/scene editing, media selectors for shot references, a bounded missing-storyboard batch and snapshot-preserving retries.
+
 Protocol and server references: [Pydantic JSON Schema](https://pydantic.dev/docs/validation/latest/concepts/json_schema/), [FastAPI deployment](https://fastapi.tiangolo.com/deployment/manually/), [ComfyUI server routes](https://docs.comfy.org/development/comfyui-server/comms_routes).

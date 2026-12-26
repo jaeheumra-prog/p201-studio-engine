@@ -26,6 +26,8 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install -e '.[dev]'
       - run: python scripts/build_windows.py
+      - run: python scripts/bundle_notices.py dist/P201-Studio
+      - run: python scripts/smoke_frozen.py dist/P201-Studio/P201-Studio.exe --work-dir work/frozen-smoke
       - uses: actions/upload-artifact@v4
         with:
           name: P201-Studio-Windows
