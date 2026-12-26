@@ -172,6 +172,8 @@ def create_app(data_dir: Path | None = None):
         response = await call_next(request)
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["Referrer-Policy"] = "same-origin"
+        if request.url.path in {"/", "/index.html", "/app.js", "/compare.js", "/style.css"}:
+            response.headers["Cache-Control"] = "no-cache"
         return response
 
     @app.exception_handler(KeyError)

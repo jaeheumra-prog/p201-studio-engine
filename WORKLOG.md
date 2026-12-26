@@ -85,3 +85,13 @@
 - 최종 Windows build work/windows-v050-final/P201-Studio. 독립 EXE에서 실제 로컬 플래너 HTTP 계약/한 번 호출 후 정확한 적용/기록 파일 보존, Mock/리뷰/QC/AAC/OTIO/ZIP복원/내장FFmpeg와 실제 외부 Blender 렌더 모두 통과(work/frozen-v050-release-smoke/result.json). 실행 패키지의 v0.5 표시도 반영.
 - docs/PLANNER.md에 설정·전송 항목·사용 제한·API/서버 호환성 문서화. 프로토콜은 1.1 유지, core JSON Schema 15종과 별도 planner schema API 제공.
 - 개발 서버 port 8201, work/ui-data, 마지막 PID 30156 / exec session 90242. 이 프로세스 시작 뒤 Python 변경(빈 시나리오 방어)이 있어 다음 서버 작업 전 재시작할 것. 정적 파일은 즉시 반영됨.
+
+### v0.6 검증 및 마무리
+- 2026-12-26 19:54~20:07 KST에 새 환경 설치 및 A/B 리뷰 검증. v0.5 bundle을 D:/Codex-P201-work/2026-12-26-p201/clean-v050에 clone하고 Windows PowerShell 5.1 starter로 새 .venv/의존성/소스 설치. Mock/QC/승인/MP4/플래너 HTTP 계약/OTIO/ZIP복원/Blender 작업 ZIP 및 pip check 통과. outputs/VALIDATION-source-v0.5.0.json 기록. 같은 Windows/Python 3.12 컴퓨터의 별도 환경이며 타 OS/물리 장비 검증은 아님. 테스트용 8206 서버 종료.
+- A/B 비교 구현: 같은 샷의 후보 선택, 영상별 임시 인점, 공통 짧은 구간, 무음 동시 재생, 슬라이더, .5x/1x, 샷 1/FPS초 이동, 이미지/영상 혼합과 기존 승인/수정 메모 연결. 원본과 타임라인은 변경하지 않음. 브라우저 디코더의 프레임 정밀도는 보장하지 않음.
+- 실제 Chrome에서 4초/3초 무음 합성 영상과 Mock 이미지 비교. 인점 .5/1초에서 공통 2초와 실제 currentTime .541666/1.041666 확인. 종료/이미지 전환/최종 승인 저장/닫기 후 paused 및 src 제거 확인. Console error 없음. 상단 컨트롤과 두 영상의 동시 표시 확인.
+- 이전 CSS 캐시로 레이아웃이 누락되는 오류를 발견해 UI no-cache와 버전 query로 수정. 재로드 후 두 열/1200px 배치 확인. Python regression 추가.
+- Python 45 tests + Node 시간 계산 4 tests, ruff/JS 구문 검사 통과. CI Node 검사 추가(원격 실행 미검증). sdist에 JS 테스트 포함. docs/REVIEW.md와 portable docs/examples/schemas 동봉 추가.
+- Windows build work/windows-v060/P201-Studio. 독립 EXE에서 compare.js/캐시 헤더, Mock/리뷰/QC/AAC/플래너 계약/OTIO/ZIP복원/내장FFmpeg 및 실제 외부 Blender 렌더 통과(work/frozen-v060-smoke/result.json). wheel/sdist 빌드 통과(work/python-v060).
+- 구버전 중간 windows-v040/windows-v050도 D: 작업 아카이브로 이동. 사용자 미디어와 최종 ZIP은 이동하지 않음. 개발 서버는 8201, work/ui-data, 마지막 PID 18912 / session 47192.
+- 2026-12-27 01:49 KST에 사용자 후속 입력 후 현재 시간이 22시 기한을 넘었음을 확인. 신규 기능 구현을 중단하고 기존 v0.6의 최종 ZIP/Git/보고서 정리만 진행. 22시 정각 보고는 완료하지 못했으며 최종 보고 시각을 실제 시각으로 기록한다. Depth/Normal PNG 등 추가 구현은 진행하지 않음.

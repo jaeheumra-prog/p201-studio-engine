@@ -56,6 +56,16 @@ const shot = () =>
   state.project?.shots.find((s) => s.shot_id === state.shot) ||
   state.project?.shots[0];
 let toastTimer;
+let modalCleanup = null;
+function disposeModal() {
+  const cleanup = modalCleanup;
+  modalCleanup = null;
+  cleanup?.();
+  $("#dialog").classList.remove("compare-dialog");
+}
+$("#dialog").addEventListener("close", () => {
+  if (!$("#dialog").open) disposeModal();
+});
 function toast(message, error = false) {
   const el = $("#toast");
   el.textContent = message;
@@ -213,6 +223,7 @@ function bind(id, fn) {
   if (el) el.onclick = () => action(fn);
 }
 function modal(html, onSubmit) {
+  disposeModal();
   if ($("#dialog").open) $("#dialog").close();
   $("#dialog-body").innerHTML =
     `<button class="dialog-close" aria-label="닫기">×</button>${html}`;
@@ -900,6 +911,24 @@ function renderReview() {
   bind("review-import", async () => {
     if (s) importTake(s.shot_id);
   });
+  if (takes.length >= 2) {
+    $("#review-import").insertAdjacentHTML(
+      "afterend",
+      '<button id="compare-takes" class="primary">A/B 비교</button>',
+    );
+    bind("compare-takes", async () =>
+      window.P201Compare.open({
+        takes,
+        shot: s,
+        mediaUrl: media,
+        modal,
+        onReview: reviewTake,
+        setCleanup: (cleanup) => {
+          modalCleanup = cleanup;
+        },
+      }),
+    );
+  }
   $("#content")
     .querySelectorAll("[data-review]")
     .forEach(

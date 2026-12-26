@@ -30,6 +30,19 @@ def demo(client):
     return response.json()
 
 
+def test_static_update_cache_and_compare_assets(client):
+    from p201 import __version__
+
+    page = client.get("/")
+    assert page.headers["cache-control"] == "no-cache"
+    for path in ("style.css", "compare.js", "app.js"):
+        url = f"/{path}?v={__version__}"
+        assert url in page.text
+        response = client.get(url)
+        assert response.status_code == 200
+        assert response.headers["cache-control"] == "no-cache"
+
+
 def wait_for_takes(client, project_id, expected=1):
     for _ in range(100):
         p = client.get(f"/api/projects/{project_id}").json()

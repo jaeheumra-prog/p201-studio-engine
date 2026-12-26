@@ -17,6 +17,8 @@ destination = args.destination.resolve()
 destination.mkdir(parents=True, exist_ok=True)
 for name in ["README.md", "LICENSE", "THIRD_PARTY_NOTICES.md"]:
     shutil.copy2(root / name, destination / name)
+for folder in ("docs", "examples", "schemas"):
+    shutil.copytree(root / folder, destination / folder, dirs_exist_ok=True)
 licenses = destination / "licenses"
 licenses.mkdir(exist_ok=True)
 inventory = []

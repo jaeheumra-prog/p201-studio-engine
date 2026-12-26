@@ -8,7 +8,7 @@
 
 ### Windows 실행 패키지
 
-`p201-studio-engine-windows-v0.5.0.zip`을 **먼저 압축 해제**하고 `P201-Studio.exe`를 실행하세요. Python이나 GPU 없이 Mock/Manual 기능을 사용합니다. 자동으로 열린 브라우저에서 `http://127.0.0.1:8201`을 사용합니다. 콘솔을 닫으면 서버가 종료됩니다.
+`p201-studio-engine-windows-v0.6.0.zip`을 **먼저 압축 해제**하고 `P201-Studio.exe`를 실행하세요. Python이나 GPU 없이 Mock/Manual 기능을 사용합니다. 자동으로 열린 브라우저에서 `http://127.0.0.1:8201`을 사용합니다. 콘솔을 닫으면 서버가 종료됩니다.
 
 프로그램 옆 `data/`가 데이터 폴더입니다. 프로그램 폴더는 문서 등 쓰기 가능한 위치에 두세요. 업데이트 전에 프로젝트 ZIP을 내보내거나 프로그램 종료 후 `data/` 전체를 복사하세요. `_internal/`을 삭제하거나 EXE만 따로 옮기면 안 됩니다.
 
@@ -23,7 +23,7 @@ cd p201-studio-engine
 
 위 GitHub 주소는 예시입니다. 이 저장소는 로컬에 준비되며 원격 업로드는 별도로 진행합니다. ZIP 사용 시 압축을 푼 프로젝트 폴더에서 다음을 실행합니다.
 
-함께 제공되는 Git bundle은 원격 저장소 없이 clone할 수 있습니다: `git clone /path/to/p201-studio-engine-v0.5.0.bundle p201-studio-engine`. 이후 본인의 GitHub 저장소 주소를 origin으로 설정하면 됩니다.
+함께 제공되는 Git bundle은 원격 저장소 없이 clone할 수 있습니다: `git clone /path/to/p201-studio-engine-v0.6.0.bundle p201-studio-engine`. 이후 본인의 GitHub 저장소 주소를 origin으로 설정하면 됩니다.
 
 Windows: `Run-P201.bat`를 더블클릭합니다. 첫 실행에는 인터넷으로 의존성을 설치합니다.
 
@@ -69,7 +69,7 @@ p201
 | Prompt compiler | 캐릭터·공간·카메라·조명·스타일 결합, 시드와 프롬프트 이력 |
 | Router | 조건에 따라 T2V / I2V / 3D-guided / V2V / CG 권고 |
 | Adapters | Mock PNG / Manual 가져오기 / ComfyUI HTTP API / 선택형 Blender previs |
-| Review | 테이크 선택, 최종 승인, 유지·변경 항목 기록 |
+| Review | 테이크 선택, 무음 A/B 비교·공통 시간·인점·속도, 최종 승인과 유지·변경 기록 |
 | Technical QC | 이미지 해상도·화면비, 영상 길이·FPS·첫 프레임 디코딩을 실제 파일로 검사 |
 | Scene management | 시퀀스·장면 생성과 편집, 계층별 스타일 override |
 | References | 등록 파일 선택 또는 업로드로 시작/끝 프레임·Depth/Pose·원본 영상 연결 |
@@ -103,11 +103,15 @@ docker compose up --build
 python -m pip install -e '.[dev]'
 python -m pytest -q
 python -m ruff check src tests scripts
+# 개발 검증에만 Node.js 필요
+node --test tests/compare.test.cjs
 python -m build
 python scripts/package_source.py
 # Windows에서 실행파일 생성
 python scripts/build_windows.py
 ```
+
+후보의 A/B 시간 비교와 승인 방법은 [감독 리뷰 안내](docs/REVIEW.md)를 참고하세요.
 
 LLM 서버 연결과 전송·검증 범위는 [플래너 안내](docs/PLANNER.md)를 참고하세요. 실제 모델 서버는 계약 테스트 외에 연결 검증 전입니다.
 

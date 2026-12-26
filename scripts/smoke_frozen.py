@@ -46,6 +46,10 @@ with tempfile.TemporaryDirectory(dir=args.work_dir) as directory:
                 else:
                     raise RuntimeError("Executable did not start")
                 assert client.get("/").status_code == 200
+                assert client.get("/").headers["cache-control"] == "no-cache"
+                compare = client.get("/compare.js")
+                assert compare.status_code == 200 and "P201Compare" in compare.text
+                assert compare.headers["cache-control"] == "no-cache"
                 assert "ShotSpec" in client.get("/api/schemas").json()
                 p = client.post("/api/demo").json()
                 base = f"/api/projects/{p['project_id']}"
