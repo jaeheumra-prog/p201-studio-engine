@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "project_id": "OBLIVIATE_EXAMPLE",
   "title": "OBLIVIATE",
   "logline": "A detective follows a forgotten trace through a fogbound city.",
@@ -279,6 +279,7 @@
       "environment": null,
       "style": null,
       "references": [],
+      "reference_roles": {},
       "tags": []
     },
     {
@@ -295,6 +296,7 @@
       },
       "style": null,
       "references": [],
+      "reference_roles": {},
       "tags": []
     },
     {
@@ -314,6 +316,7 @@
         "negative": "text overlays, inconsistent costume"
       },
       "references": [],
+      "reference_roles": {},
       "tags": []
     }
   ],

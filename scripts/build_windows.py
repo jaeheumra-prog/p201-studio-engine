@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import os
 import subprocess
 import sys
 from datetime import UTC, datetime
@@ -47,6 +48,8 @@ subprocess.run(
         str((root / "build").resolve()),
         "--collect-data",
         "p201",
+        "--add-data",
+        str(root / "src" / "p201" / "resources" / "blender_previs.py") + os.pathsep + "p201/resources",
         "--collect-all",
         "imageio_ffmpeg",
         "--collect-all",

@@ -16,7 +16,8 @@
       "enum": [
         "mock",
         "manual",
-        "comfyui"
+        "comfyui",
+        "blender"
       ],
       "title": "Adapter",
       "type": "string"

@@ -242,7 +242,14 @@ def import_archive(store: Store, content: bytes):
 
         def remap(obj):
             if isinstance(obj, dict):
-                return {key: remap(value) for key, value in obj.items()}
+                return {
+                    key: (
+                        {replacements.get(media_id, media_id): role for media_id, role in value.items()}
+                        if key == "reference_roles" and isinstance(value, dict)
+                        else remap(value)
+                    )
+                    for key, value in obj.items()
+                }
             if isinstance(obj, list):
                 return [remap(value) for value in obj]
             return replacements.get(obj, obj) if isinstance(obj, str) else obj

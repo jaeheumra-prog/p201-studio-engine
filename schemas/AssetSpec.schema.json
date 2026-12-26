@@ -169,6 +169,13 @@
       "title": "References",
       "type": "array"
     },
+    "reference_roles": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Reference Roles",
+      "type": "object"
+    },
     "tags": {
       "items": {
         "type": "string"

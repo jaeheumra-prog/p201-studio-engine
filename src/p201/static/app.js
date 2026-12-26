@@ -16,6 +16,7 @@ const state = {
   filter: "all",
   busy: false,
   dirty: false,
+  settingsDirty: new Set(),
   exports: [],
 };
 const tabs = [
@@ -419,7 +420,7 @@ function renderAssets() {
                     .slice(0, 4)
                     .map(
                       (id) =>
-                        `<a href="${media(id)}" target="_blank" rel="noopener"><img src="${media(id)}" alt="${esc(a.name)} reference" loading="lazy"></a>`,
+                        `<a href="${media(id)}" target="_blank" rel="noopener" title="${esc(a.reference_roles?.[id] || a.name)}"><img src="${media(id)}" alt="${esc(a.name)} reference" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden class="small">FILE ↗</span></a>`,
                     )
                     .join("")}</div>`
                 : ""
@@ -428,6 +429,23 @@ function renderAssets() {
         .join("") || '<div class="empty">등록된 자산이 없습니다.</div>'
     }</div>`;
   bind("new-asset", async () => editAsset());
+  $("#content")
+    .querySelectorAll("[data-asset]")
+    .forEach((button) => {
+      const asset = p.assets.find((a) => a.asset_id === button.dataset.asset);
+      if (asset.references.length)
+        button.insertAdjacentHTML(
+          "beforebegin",
+          `<button class="quiet" data-asset-files="${esc(asset.asset_id)}">파일 보기</button>`,
+        );
+    });
+  $("#content")
+    .querySelectorAll("[data-asset-files]")
+    .forEach(
+      (button) =>
+        (button.onclick = () =>
+          action(() => showAssetFiles(button.dataset.assetFiles))),
+    );
   $("#content")
     .querySelectorAll("[data-filter]")
     .forEach(
@@ -535,6 +553,14 @@ function renderBoard() {
   });
   bind("new-shot", async () => editShot());
   if (s) {
+    $("#adapter").insertAdjacentHTML(
+      "beforeend",
+      '<option value="blender">Blender · 3D previs / control pack</option>',
+    );
+    $("#import-take").insertAdjacentHTML(
+      "afterend",
+      `<a class="button-link small" style="margin-top:12px" href="${purl(`/shots/${s.shot_id}/blender-bundle`)}">Blender 작업 ZIP ↓</a>`,
+    );
     bind("edit-shot", async () => editShot(s.shot_id));
     bind("compile-shot", showPrompt);
     bind("approve-shot", async () => {
@@ -1011,11 +1037,12 @@ async function renderExportJobs() {
 async function renderSettings() {
   const config = await api("/api/settings/comfyui");
   if (state.tab !== "Settings") return;
+  state.settingsDirty.clear();
   $("#content").innerHTML =
     page(
       "WORKSPACE / INTEGRATIONS",
       "모델이 바뀌어도, 제작은 이어집니다.",
-      "ComfyUI의 API 형식 워크플로와 입력 연결을 등록합니다.",
+      "ComfyUI 워크플로와 선택적인 Blender 렌더를 연결합니다.",
     ) +
     `<div class="panel"><div class="eyebrow">COMFYUI ADAPTER</div><label for="comfy-url">서버 URL</label><input id="comfy-url" value="${esc(config.base_url)}"><label for="comfy-workflow">API 형식 workflow JSON</label><textarea id="comfy-workflow" class="code" rows="12">${esc(JSON.stringify(config.workflow, null, 2))}</textarea><p class="field-help">ComfyUI에서 API 형식으로 내보낸 노드 그래프를 사용하세요. 모델 파일과 custom node는 ComfyUI에서 직접 설치합니다.</p><label for="comfy-bindings">입력 bindings JSON</label><textarea id="comfy-bindings" class="code" rows="8">${esc(
       JSON.stringify(
@@ -1028,7 +1055,7 @@ async function renderSettings() {
         null,
         2,
       ),
-    )}</textarea><p class="field-help">source: prompt, negative_prompt, seed, duration, fps, start_frame, end_frame, depth, pose, source_video. 이미지 조건은 media ID를 ComfyUI로 업로드합니다. 영상 입력은 해당 워크플로에서 수동으로 연결하세요.</p><div class="actions" style="margin-top:20px"><button class="primary" id="save-comfy">설정 저장</button><button id="test-comfy">연결 확인</button></div><div id="comfy-result"></div></div><div class="grid"><div class="panel"><h3>Mock adapter</h3><p class="muted small">GPU와 API 없이 제작 흐름을 검증합니다. 시드별 도형 스토리보드를 생성하며 AI 영상으로 표시하지 않습니다.</p></div><div class="panel"><h3>Manual adapter</h3><p class="muted small">API가 없는 서비스, Blender 렌더 또는 외부 제작 결과를 등록합니다. 실사용 모델 호출은 별도 서비스의 설치와 권한이 필요합니다.</p></div></div><div class="notice">이 앱은 개인용 로컬 워크스페이스입니다. 로그인이나 팀 권한 관리가 없으므로 인터넷에 직접 공개하지 마세요. 클라우드 API·Blender 자동 실행·음성 생성 연결은 아직 제공하지 않습니다.</div>`;
+    )}</textarea><p class="field-help">source: prompt, negative_prompt, seed, duration, fps, start_frame, end_frame, depth, pose, source_video. 이미지 조건은 media ID를 ComfyUI로 업로드합니다. 영상 입력은 해당 워크플로에서 수동으로 연결하세요.</p><div class="actions" style="margin-top:20px"><button class="primary" id="save-comfy">설정 저장</button><button id="test-comfy">연결 확인</button></div><div id="comfy-result"></div></div><div class="grid"><div class="panel"><h3>Mock adapter</h3><p class="muted small">GPU와 API 없이 제작 흐름을 검증합니다. 시드별 도형 스토리보드를 생성하며 AI 영상으로 표시하지 않습니다.</p></div><div class="panel"><h3>Manual adapter</h3><p class="muted small">API가 없는 서비스, Blender 렌더 또는 외부 제작 결과를 등록합니다. 실사용 모델 호출은 별도 서비스의 설치와 권한이 필요합니다.</p></div></div><div class="notice">이 앱은 개인용 로컬 워크스페이스입니다. 로그인이나 팀 권한 관리가 없으므로 인터넷에 직접 공개하지 마세요. 클라우드 API·음성 생성 연결은 아직 제공하지 않습니다.</div>`;
   bind("save-comfy", async () => {
     const workflow = JSON.parse($("#comfy-workflow").value),
       bindings = JSON.parse($("#comfy-bindings").value);
@@ -1036,7 +1063,8 @@ async function renderSettings() {
       method: "PUT",
       body: { base_url: $("#comfy-url").value, workflow, bindings },
     });
-    state.dirty = false;
+    state.settingsDirty.delete("comfyui");
+    state.dirty = state.settingsDirty.size > 0;
     toast("ComfyUI 설정을 저장했습니다");
   });
   bind("test-comfy", async () => {
@@ -1048,6 +1076,7 @@ async function renderSettings() {
     toast("ComfyUI 서버에 연결되었습니다");
   });
   associateLabels($("#content"));
+  renderBlenderSettings().catch((error) => toast(error.message, true));
 }
 $("#new-project").onclick = () => leaveDraft(newProject);
 $("#import-project").onclick = () =>
@@ -1089,6 +1118,11 @@ $("#content").addEventListener("input", (event) => {
     event.target.matches("input,textarea,select") &&
     ["Script", "Timeline", "Settings"].includes(state.tab)
   ) {
+    if (state.tab === "Settings")
+      state.settingsDirty.add(
+        event.target.closest("[data-settings-group]")?.dataset.settingsGroup ||
+          "comfyui",
+      );
     markDirty();
   }
 });
@@ -1136,11 +1170,18 @@ function referenceFields(refs) {
   const p = state.project;
   const candidates = new Map();
   p.assets
-    .filter((a) => !["audio", "workflow", "3d"].includes(a.kind))
+    .filter((a) => !["audio", "workflow"].includes(a.kind))
     .forEach((a) =>
-      a.references.forEach((id, i) =>
-        candidates.set(id, `${a.name} / reference ${i + 1}`),
-      ),
+      a.references.forEach((id, i) => {
+        const role = a.reference_roles?.[id];
+        if (
+          a.kind === "3d" &&
+          role &&
+          !/^(rgb|multilayer_conditions)/.test(role)
+        )
+          return;
+        candidates.set(id, `${a.name} / ${role || "reference " + (i + 1)}`);
+      }),
     );
   p.takes.forEach((t) =>
     candidates.set(
@@ -1426,5 +1467,63 @@ function importAudio() {
       render();
       toast("오디오 스트림을 확인하고 추가했습니다");
     },
+  );
+}
+
+async function renderBlenderSettings() {
+  const config = await api("/api/settings/blender");
+  if (state.tab !== "Settings" || $("#blender-settings")) return;
+  $("#content .page-top").insertAdjacentHTML(
+    "afterend",
+    `<section class="panel" id="blender-settings" data-settings-group="blender"><div class="eyebrow">OPTIONAL / BLENDER PREVIS</div><h2>3D 카메라와 제어 패스</h2><p class="muted small">설치된 Blender를 별도 프로세스로 실행합니다. 기본 도형 환경·인물 블록아웃을 렌더하고 RGB, 멀티레이어 EXR, 카메라 정보와 .blend를 자산으로 등록합니다.</p><label>Blender 실행파일 경로</label><input id="blender-executable" value="${esc(config.executable || "")}" placeholder="Blender가 없으면 작업 ZIP을 다른 컴퓨터에서 실행하세요"><div class="fields">${[
+      ["width", "너비 (px)", config.width, 256, 1280],
+      ["samples", "Cycles CPU samples", config.samples, 1, 32],
+      ["frames", "샘플 시점 수", config.frames, 1, 8],
+      ["timeout", "시간 제한 (초)", config.timeout, 30, 600],
+    ]
+      .map(
+        ([key, label, value, min, max]) =>
+          `<div><label>${label}</label><input id="blender-${key}" type="number" min="${min}" max="${max}" value="${value}"></div>`,
+      )
+      .join(
+        "",
+      )}</div><div class="actions" style="margin-top:18px"><button class="primary" id="save-blender">Blender 설정 저장</button><button id="test-blender">설치 확인</button></div><p class="field-help" id="blender-result">Blender 5.1에서 검증. 설치되지 않아도 샷 보드의 Blender 작업 ZIP을 다른 컴퓨터로 옮겨 실행할 수 있습니다.</p><div class="notice">도형 기반 previs이며 실제 캐릭터 외형이나 최종 AI 영상이 아닙니다. Pose·리깅은 제공하지 않습니다. EXR의 Depth/Normal/Object Index는 사용하는 모델에 맞게 추출·정규화해야 합니다. 후보 수와 관계없이 제어 팩 1개를 만들며, 샘플 시점 수로 프레임을 선택합니다.</div></section>`,
+  );
+  const values = () => ({
+    executable: $("#blender-executable").value || null,
+    ...Object.fromEntries(
+      ["width", "samples", "frames", "timeout"].map((key) => [
+        key,
+        Number($("#blender-" + key).value),
+      ]),
+    ),
+  });
+  bind("save-blender", async () => {
+    await api("/api/settings/blender", { method: "PUT", body: values() });
+    state.settingsDirty.delete("blender");
+    state.dirty = state.settingsDirty.size > 0;
+    toast("Blender 설정을 저장했습니다");
+  });
+  bind("test-blender", async () => {
+    const result = await api("/api/settings/blender/test", {
+      method: "POST",
+      body: values(),
+    });
+    $("#blender-result").textContent =
+      result.version + " · " + result.executable;
+    toast("Blender 실행파일을 확인했습니다");
+  });
+  associateLabels($("#blender-settings"));
+}
+
+async function showAssetFiles(assetId) {
+  const asset = state.project.assets.find(
+    (asset) => asset.asset_id === assetId,
+  );
+  const files = await Promise.all(
+    asset.references.map((id) => api(`/api/media/${id}/info`)),
+  );
+  modal(
+    `<h2>${esc(asset.name)}</h2><p class="muted small">역할별 파일과 원본을 확인합니다.</p><div class="table-wrap"><table class="table"><thead><tr><th>ROLE</th><th>FILE</th><th>SIZE</th></tr></thead><tbody>${files.map((info) => `<tr><td>${esc(asset.reference_roles?.[info.id] || "reference")}</td><td><a href="${media(info.id)}" target="_blank" rel="noopener">${esc(info.filename)} ↗</a></td><td>${(info.size / 1024).toFixed(1)} KiB</td></tr>`).join("")}</tbody></table></div>`,
   );
 }

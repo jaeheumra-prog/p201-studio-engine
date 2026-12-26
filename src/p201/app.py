@@ -20,10 +20,19 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from . import __version__
 from .adapters import ComfyUIAdapter, ManualAdapter, MockAdapter, prepare_comfy
 from .audio import probe_audio, resolve_duration
+from .blender import (
+    BlenderAdapter,
+    check_blender,
+    discover_blender,
+    export_job_bundle,
+    job_request,
+    validate_executable,
+)
 from .compiler import compile_prompt, demo_project, plan_script, route
 from .exporter import archive_project, export_otio, import_archive, media_ids, render_preview
 from .models import (
     SCHEMAS,
+    AssetSpec,
     AudioSpec,
     GenerationRun,
     ProjectSpec,
@@ -88,10 +97,25 @@ class AudioPlacement(Protocol):
     revision: int = Field(ge=1)
 
 
+class BlenderConfig(Protocol):
+    executable: str | None = None
+    width: int = Field(default=640, ge=256, le=1280)
+    samples: int = Field(default=8, ge=1, le=32)
+    frames: int = Field(default=1, ge=1, le=8)
+    timeout: int = Field(default=240, ge=30, le=600)
+
+
 def create_app(data_dir: Path | None = None):
     store = Store(data_dir or Path(os.environ.get("P201_DATA_DIR", "data")))
     tasks: dict[str, asyncio.Task] = {}
     refreshing: set[str] = set()
+    blender = BlenderAdapter(store)
+
+    def blender_config():
+        config = store.setting("blender", BlenderConfig().model_dump())
+        if not config.get("executable"):
+            config["executable"] = discover_blender()
+        return config
 
     @asynccontextmanager
     async def lifespan(app):
@@ -101,7 +125,9 @@ def create_app(data_dir: Path | None = None):
                 project = store.get(item["project_id"])
                 changed = False
                 for run in project.runs:
-                    if run.status in {"queued", "running"} and not run.provider_job_id:
+                    if run.status in {"queued", "running"} and (
+                        not run.provider_job_id or run.adapter == "blender"
+                    ):
                         run.status, run.error = (
                             "failed",
                             "Application restarted before submission was confirmed. Review before retrying.",
@@ -121,6 +147,7 @@ def create_app(data_dir: Path | None = None):
                     },
                 )
         yield
+        await blender.shutdown()
         for task in tasks.values():
             task.cancel()
         if tasks:
@@ -179,7 +206,9 @@ def create_app(data_dir: Path | None = None):
     def update_run(project_id, run_id, **changes):
         with store.lock:
             project = store.get(project_id)
-            run = next(r for r in project.runs if r.run_id == run_id)
+            run = next((r for r in project.runs if r.run_id == run_id), None)
+            if run is None:
+                return None
             if run.status == "cancelled":
                 return run
             for key, value in changes.items():
@@ -231,6 +260,50 @@ def create_app(data_dir: Path | None = None):
                     current.status, current.cost, current.updated_at = "succeeded", 0, now()
                     get_shot(project, shot_id).status = "review"
                     store.save(project)
+            elif run.adapter == "blender":
+                config = run.workflow_snapshot["config"]
+                update_run(project_id, run_id, provider_job_id=run_id)
+                await blender.submit(
+                    {"run_id": run_id, "config": config, "job": job_request(project, shot, config)}
+                )
+                files = await blender.collect(run_id)
+                imported = [(item, store.add_media(item["filename"], item["content"])) for item in files]
+                with store.lock:
+                    current_project = store.get(project_id)
+                    current = next(r for r in current_project.runs if r.run_id == run_id)
+                    if current.status == "cancelled":
+                        return
+                    for item, media in imported:
+                        if item["role"] == "rgb":
+                            current_project.takes.append(
+                                TakeSpec(
+                                    shot_id=shot_id,
+                                    run_id=run_id,
+                                    media_id=media["id"],
+                                    mime_type=media["mime"],
+                                    label=f"Blender previs / frame {item['frame']}",
+                                    provider="blender",
+                                    prompt=run.prompt,
+                                    seed=run.seed,
+                                )
+                            )
+                    current_project.assets.append(
+                        AssetSpec(
+                            kind="3d",
+                            name=f"{shot_id} / Blender control pack",
+                            description="Generic previs geometry. Multilayer EXR contains Depth, Normal and IndexOB; model-specific conversion required.",
+                            references=[media["id"] for _, media in imported],
+                            reference_roles={
+                                media["id"]: item["role"]
+                                + (f" / frame {item['frame']}" if "frame" in item else "")
+                                for item, media in imported
+                            },
+                            tags=["blender", "previs", "multilayer-exr"],
+                        )
+                    )
+                    current.status, current.cost, current.updated_at = "succeeded", 0, now()
+                    get_shot(current_project, shot_id).status = "review"
+                    store.save(current_project)
             else:
                 config = run.workflow_snapshot["config"]
                 adapter, workflow = await prepare_comfy(store, run, shot, config, {})
@@ -379,7 +452,32 @@ def create_app(data_dir: Path | None = None):
             MockAdapter().capabilities(),
             ManualAdapter().capabilities(),
             ComfyUIAdapter("http://127.0.0.1:8188").capabilities(),
+            blender.capabilities(),
         ]
+
+    @app.get("/api/settings/blender")
+    def get_blender():
+        return blender_config()
+
+    @app.put("/api/settings/blender")
+    def save_blender(body: BlenderConfig):
+        if body.executable:
+            validate_executable(body.executable)
+        store.set_setting("blender", body.model_dump())
+        return body
+
+    @app.post("/api/settings/blender/test")
+    async def test_blender(body: BlenderConfig | None = None):
+        config = body.model_dump() if body else blender_config()
+        return await run_in_threadpool(check_blender, config["executable"] or discover_blender())
+
+    @app.get("/api/projects/{project_id}/shots/{shot_id}/blender-bundle")
+    async def blender_bundle(project_id: str, shot_id: str):
+        project = store.get(project_id)
+        path = await run_in_threadpool(
+            export_job_bundle, store, project, get_shot(project, shot_id), blender_config()
+        )
+        return FileResponse(path, filename=f"{shot_id}_blender_job.zip")
 
     @app.get("/api/settings/comfyui")
     def comfy_settings():
@@ -412,7 +510,7 @@ def create_app(data_dir: Path | None = None):
 
     @app.post("/api/projects/{project_id}/shots/{shot_id}/generate", status_code=202)
     async def generate(project_id: str, shot_id: str, body: GenerateRequest):
-        if body.adapter not in {"mock", "manual", "comfyui"}:
+        if body.adapter not in {"mock", "manual", "comfyui", "blender"}:
             raise ValueError("Unknown adapter")
         with store.lock:
             p = checked_project(project_id, body.revision)
@@ -422,11 +520,17 @@ def create_app(data_dir: Path | None = None):
             if any(r.shot_id == shot_id and r.status in {"queued", "running"} for r in p.runs):
                 raise ConflictError("Shot already has an active generation")
             compiled = compile_prompt(p, shot, body.adapter)
-            config = store.setting("comfyui", ComfyConfig().model_dump())
+            config = (
+                blender_config()
+                if body.adapter == "blender"
+                else store.setting("comfyui", ComfyConfig().model_dump())
+            )
+            if body.adapter == "blender":
+                validate_executable(config["executable"])
             if body.adapter == "comfyui" and not config.get("workflow"):
                 raise ValueError("Configure a ComfyUI API workflow first")
             created = []
-            for i in range(shot.generation.candidate_count):
+            for i in range(1 if body.adapter == "blender" else shot.generation.candidate_count):
                 run = GenerationRun(
                     shot_id=shot_id,
                     adapter=body.adapter,
@@ -439,7 +543,7 @@ def create_app(data_dir: Path | None = None):
                         "project_revision": p.revision,
                         "asset_versions": {a.asset_id: a.version for a in p.assets},
                         "references": compiled["references"],
-                        **({"config": config} if body.adapter == "comfyui" else {}),
+                        **({"config": config} if body.adapter in {"comfyui", "blender"} else {}),
                     },
                 )
                 p.runs.append(run)
@@ -536,6 +640,8 @@ def create_app(data_dir: Path | None = None):
             if not run.provider_job_id:
                 raise ConflictError("Submission in progress; wait until job ID is available")
             await ComfyUIAdapter(run.workflow_snapshot["config"]["base_url"]).cancel(run.provider_job_id)
+        elif run.adapter == "blender":
+            await blender.cancel(run_id)
         update_run(project_id, run_id, status="cancelled")
         return store.get(project_id)
 

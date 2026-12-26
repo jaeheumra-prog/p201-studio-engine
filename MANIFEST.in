@@ -1,5 +1,6 @@
 include README.md LICENSE THIRD_PARTY_NOTICES.md requirements.lock requirements-dev.lock Run-P201.bat run.sh Dockerfile compose.yaml .dockerignore .gitignore .gitattributes
 recursive-include src/p201/static *
+recursive-include src/p201/resources *.py
 recursive-include scripts *.py *.ps1
 recursive-include docs *.md
 recursive-include schemas *.json

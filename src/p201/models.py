@@ -119,6 +119,7 @@ class AssetSpec(Protocol):
     environment: EnvironmentSpec | None = None
     style: StyleSpec | None = None
     references: list[str] = Field(default_factory=list)
+    reference_roles: dict[str, str] = Field(default_factory=dict)
     tags: list[str] = Field(default_factory=list)
 
 
@@ -195,7 +196,7 @@ class TakeSpec(Protocol):
 class GenerationRun(Protocol):
     run_id: Identifier = Field(default_factory=lambda: uid("RUN"))
     shot_id: Identifier
-    adapter: Literal["mock", "manual", "comfyui"] = "mock"
+    adapter: Literal["mock", "manual", "comfyui", "blender"] = "mock"
     status: Literal["queued", "running", "awaiting_import", "succeeded", "failed", "cancelled"] = "queued"
     prompt: str = ""
     negative_prompt: str = ""
@@ -223,7 +224,7 @@ class TimelineSpec(Protocol):
 
 
 class ProjectSpec(Protocol):
-    schema_version: Literal["1.0"] = "1.0"
+    schema_version: Literal["1.1"] = "1.1"
     project_id: Identifier = Field(default_factory=lambda: uid("PRJ"))
     title: str = Field(min_length=1, max_length=200)
     logline: str = ""
@@ -241,6 +242,13 @@ class ProjectSpec(Protocol):
     timeline: TimelineSpec = Field(default_factory=TimelineSpec)
     revision: int = Field(default=0, ge=0)
     updated_at: str = Field(default_factory=now)
+
+    @model_validator(mode="before")
+    @classmethod
+    def upgrade_baseline(cls, value):
+        if isinstance(value, dict) and value.get("schema_version") == "1.0":
+            return {**value, "schema_version": "1.1"}
+        return value
 
     @model_validator(mode="after")
     def validate_graph(self):
@@ -262,6 +270,9 @@ class ProjectSpec(Protocol):
         scenes = {x.scene_id for x in self.scenes}
         shots = {x.shot_id for x in self.shots}
         assets = {x.asset_id: x for x in self.assets}
+        for asset in self.assets:
+            if set(asset.reference_roles) - set(asset.references):
+                raise ValueError("Asset reference roles must refer to registered references")
         takes = {x.take_id: x for x in self.takes}
         runs = {x.run_id: x for x in self.runs}
         for scene in self.scenes:

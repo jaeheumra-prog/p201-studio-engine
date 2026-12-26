@@ -63,3 +63,14 @@
 - Windows build work/windows-v030-final/P201-Studio. scripts/smoke_frozen.py가 독립 EXE의 오디오 등록/실제 AAC 믹스 확인까지 포함해 통과(work/frozen-v030-smoke/result.json).
 - 격리되지 않은 Python 빌드 시 build 환경의 wheel 미설치를 확인, 정상 격리 빌드로 재실행. runtime 의존성 변경 없음. 문서는 docs/AUDIO.md 추가.
 - 개발 서버는 port 8201, work/ui-data, 마지막 PID 20284 / exec session 86612. PID는 재시작마다 달라지므로 프로세스 command line을 확인할 것.
+
+### 19:32 KST v0.4.0
+- 선택형 Blender 어댑터와 다른 컴퓨터에서 실행하는 작업 ZIP을 추가. 설치된 Blender 5.1.0 / Cycles CPU에서 실제 RGB PNG, 멀티레이어 EXR Combined/Depth/Normal/Object Index, 카메라 행렬·내참수, .blend, manifest 생성 확인. 기본 도형 previs이며 얼굴/포즈/리깅/사용자 3D 모델 자동 로딩이나 최종 AI 영상은 아님.
+- 실제 5.1 API의 media_type과 Object Index 패스 이름 차이를 발견해 수정. 샷 길이의 1–8개 샘플 시점을 렌더하며 전체 FPS 영상은 아님. EXR을 모델 입력에 쓰려면 별도 추출·정규화가 필요.
+- RGB는 테이크로, 모든 출력은 역할이 있는 3D 자산으로 등록. 파일 역할을 ZIP 복원 시 새 미디어 ID로 remap. 설정/설치 확인, 파일 보기, 레퍼런스 선택 UI 추가. 설정 패널별 미저장 상태 보존.
+- 취소는 해당 작업 Blender 프로세스만 종료. 시간 제한, 앱 종료 정리, 재시작 시 끊긴 렌더 실패 표시. Blender는 사용자 별도 설치이며 실행 패키지에 포함하지 않음.
+- 프로토콜 1.1 및 1.0 입력 업그레이드. 테스트 24개 통과, ruff/JS 구문 검사 통과. 실제 HTTP 생성에서 2개 테이크와 7개 제어 파일, ZIP 복원 역할 대응 확인(work/blender-http-smoke-result.json).
+- Windows build work/windows-v040/P201-Studio. 독립 EXE에서 Mock/리뷰/QC/실제 AAC 믹스/OTIO/ZIP복원/내장FFmpeg/내장 Blender 작업 worker/실제 외부 Blender 렌더 전부 통과(work/frozen-v040-smoke/result.json).
+- 이번 UI 브라우저 재검증은 도구의 requirements 읽기 오류로 진행 불가. API/실행파일 검증과 UI 구문 검사만 수행한 범위를 구분할 것. v0.3까지의 실제 Chrome 검증은 이전 기록 참조.
+- C: 공간 부족으로 첫 v0.4 패키지 빌드 중단. 자동 승인 검토가 임시 폴더 삭제를 차단해 삭제하지 않음. 재생성 가능한 구버전 빌드 폴더 7개를 D:/Codex-P201-work/2026-12-26-p201/로 이동해 약 1GB 확보 후 재빌드·실행파일 검증 성공. 사용자 파일/최종 ZIP은 이동하지 않음.
+- 개발 서버는 port 8201, work/ui-data, 마지막 PID 6700 / exec session 95957. 새 소스 반영 시 재시작할 것.

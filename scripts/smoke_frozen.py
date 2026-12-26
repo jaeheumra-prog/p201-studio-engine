@@ -16,6 +16,7 @@ import httpx
 parser = argparse.ArgumentParser()
 parser.add_argument("executable", type=Path)
 parser.add_argument("--work-dir", type=Path, default=Path("../../work/frozen-smoke"))
+parser.add_argument("--blender", type=Path, default=None)
 args = parser.parse_args()
 args.work_dir.mkdir(parents=True, exist_ok=True)
 with socket.socket() as listener:
@@ -48,6 +49,13 @@ with tempfile.TemporaryDirectory(dir=args.work_dir) as directory:
                 p = client.post("/api/demo").json()
                 base = f"/api/projects/{p['project_id']}"
                 shot_id = p["shots"][0]["shot_id"]
+                bundle = client.get(base + f"/shots/{shot_id}/blender-bundle")
+                bundle.raise_for_status()
+                import zipfile
+
+                with zipfile.ZipFile(io.BytesIO(bundle.content)) as archive:
+                    assert "blender_job.py" in archive.namelist()
+                    assert b"MULTI_LAYER_IMAGE" in archive.read("blender_job.py")
                 p["timeline"]["clips"] = [
                     {"shot_id": shot_id, "take_id": None, "trim_in": 0, "duration": 0.5}
                 ]
@@ -134,6 +142,33 @@ with tempfile.TemporaryDirectory(dir=args.work_dir) as directory:
                 mixed_info = client.get(f"/api/media/{mixed_file.json()['id']}/audio-info")
                 mixed_info.raise_for_status()
                 assert mixed_info.json()["codec"] == "aac"
+                blender_rendered = False
+                if args.blender:
+                    config = {
+                        "executable": str(args.blender.resolve()),
+                        "width": 256,
+                        "samples": 1,
+                        "frames": 1,
+                        "timeout": 120,
+                    }
+                    client.put("/api/settings/blender", json=config).raise_for_status()
+                    current = client.get(base).json()
+                    response = client.post(
+                        base + f"/shots/{current['shots'][1]['shot_id']}/generate",
+                        json={"adapter": "blender", "revision": current["revision"]},
+                    )
+                    response.raise_for_status()
+                    blender_run = response.json()["run_ids"][0]
+                    for _ in range(500):
+                        current = client.get(base).json()
+                        run = next(run for run in current["runs"] if run["run_id"] == blender_run)
+                        if run["status"] not in {"queued", "running"}:
+                            break
+                        time.sleep(0.1)
+                    assert run["status"] == "succeeded", run
+                    assert current["assets"][-1]["kind"] == "3d"
+                    assert len(current["assets"][-1]["reference_roles"]) == 5
+                    blender_rendered = True
                 report = {
                     "packaged_app": "passed",
                     "health": True,
@@ -143,6 +178,8 @@ with tempfile.TemporaryDirectory(dir=args.work_dir) as directory:
                     "take_approval": True,
                     "technical_qc": True,
                     "audio_mix_aac": True,
+                    "portable_blender_job": True,
+                    "actual_blender_render": blender_rendered if args.blender else None,
                     "otio": True,
                     "zip_restore": True,
                     "bundled_ffmpeg_mp4": True,
