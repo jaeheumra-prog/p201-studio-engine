@@ -4,6 +4,10 @@
 
 캐릭터와 공간을 재사용하고, 모델이 바뀌어도 제작 데이터와 생성 이력이 남도록 설계했습니다. 감독의 승인과 선택이 제작의 중심입니다.
 
+[Windows 프로그램 다운로드](https://github.com/jaeheumra-prog/p201-studio-engine/releases) · [다른 컴퓨터 설치 안내](docs/QUICKSTART.md) · [현재 기능과 운영 구조](docs/OPERATIONS.md)
+
+이 저장소는 **비공개**입니다. 본인 또는 초대받은 계정으로 GitHub에 로그인해야 다운로드할 수 있습니다. GitHub는 프로그램 배포에 사용하며 작업 DB와 미디어를 자동 동기화하지 않습니다.
+
 ## 가장 빠르게 실행하기
 
 ### Windows 실행 패키지
@@ -17,11 +21,11 @@
 Python **3.11–3.14**가 필요합니다. 이 컴퓨터에서는 Python 3.12 / Windows x64로 검증했습니다. macOS/Linux 및 Docker 구성은 제공하지만 별도 운영체제에서 실제 실행 검증 전입니다.
 
 ```bash
-git clone https://github.com/YOUR-ACCOUNT/p201-studio-engine.git
+git clone https://github.com/jaeheumra-prog/p201-studio-engine.git
 cd p201-studio-engine
 ```
 
-위 GitHub 주소는 예시입니다. 이 저장소는 로컬에 준비되며 원격 업로드는 별도로 진행합니다. ZIP 사용 시 압축을 푼 프로젝트 폴더에서 다음을 실행합니다.
+비공개 저장소 clone에는 GitHub 인증이 필요합니다. GitHub의 **Code → Download ZIP**은 소스이며, Python이 없는 Windows에서는 Releases의 실행 패키지를 받으세요. 소스 ZIP 사용 시 압축을 푼 프로젝트 폴더에서 다음을 실행합니다.
 
 함께 제공되는 Git bundle은 원격 저장소 없이 clone할 수 있습니다: `git clone /path/to/p201-studio-engine-v0.6.0.bundle p201-studio-engine`. 이후 본인의 GitHub 저장소 주소를 origin으로 설정하면 됩니다.
 
