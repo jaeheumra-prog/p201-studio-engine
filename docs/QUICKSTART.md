@@ -27,7 +27,7 @@
 
 ## Git clone 또는 소스 ZIP으로 실행
 
-Python 3.11–3.14가 필요합니다. 실제 검증 환경은 Windows x64 / Python 3.12입니다. macOS/Linux 실행기와 Docker 구성은 제공하지만 해당 환경의 실제 실행 검증은 아직 하지 않았습니다.
+Python 3.11–3.14가 필요합니다. 실제 검증 환경은 Windows x64 / Python 3.12입니다. Windows·Ubuntu·macOS의 GitHub Actions 자동 테스트와 Windows 패키지 빌드가 통과했습니다. macOS/Linux의 직접 설치·대화형 화면 사용과 Docker 실행은 미검증입니다.
 
 ```powershell
 git clone https://github.com/jaeheumra-prog/p201-studio-engine.git

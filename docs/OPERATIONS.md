@@ -46,7 +46,7 @@ flowchart LR
 | 기술 검사 | 크기·화면비·길이·FPS·첫 프레임 검사 | 등록 미디어 |
 | 오디오·MP4·OTIO | 트림·믹싱·편집 프리뷰·편집 데이터 내보내기 | 사용자 제공 오디오·영상 |
 
-LLM/ComfyUI는 로컬 HTTP 계약 서버로 연결 구조를 검증했고 실제 모델 서버의 품질·GPU 생성은 미검증입니다. Blender는 이 컴퓨터의 5.1.0 / Cycles CPU에서 실제 렌더를 확인했습니다. Windows 프로그램은 독립 실행 검증을 통과했고, 같은 Windows 컴퓨터의 새 Python 환경 설치도 확인했습니다. 다른 OS·물리 기기·Docker 실행·외부 편집기 OTIO 가져오기는 미검증입니다.
+LLM/ComfyUI는 로컬 HTTP 계약 서버로 연결 구조를 검증했고 실제 모델 서버의 품질·GPU 생성은 미검증입니다. Blender는 이 컴퓨터의 5.1.0 / Cycles CPU에서 실제 렌더를 확인했습니다. Windows 프로그램은 독립 실행 검증을 통과했고, 같은 Windows 컴퓨터의 새 Python 환경 설치도 확인했습니다. GitHub Actions에서 Windows·Ubuntu·macOS 자동 테스트와 Windows 패키지 빌드가 통과했습니다. 다른 OS의 대화형 사용·별도 물리 기기·Docker 실행·외부 편집기 OTIO 가져오기는 미검증입니다.
 
 ## 별도 연결을 사용하는 방법
 
@@ -77,3 +77,5 @@ EXE 기본 데이터 위치는 프로그램 옆 `data/`, 소스 실행은 저장
 - A/B 비교의 브라우저 시간 보정은 디코더의 프레임 정밀도를 보장하지 않습니다. 비교 인점은 임시 보기 설정이며 원본이나 타임라인을 변경하지 않습니다.
 
 설치와 백업은 [QUICKSTART.md](QUICKSTART.md), 리뷰와 오디오 사용법은 [REVIEW.md](REVIEW.md), [AUDIO.md](AUDIO.md)를 참고하세요.
+
+자동 검증 실행 기록: https://github.com/jaeheumra-prog/p201-studio-engine/actions/runs/52082817052

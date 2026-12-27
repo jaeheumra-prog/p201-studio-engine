@@ -18,7 +18,7 @@
 
 ### 소스 ZIP 또는 Git clone
 
-Python **3.11–3.14**가 필요합니다. 이 컴퓨터에서는 Python 3.12 / Windows x64로 검증했습니다. macOS/Linux 및 Docker 구성은 제공하지만 별도 운영체제에서 실제 실행 검증 전입니다.
+Python **3.11–3.14**가 필요합니다. 이 컴퓨터에서는 Python 3.12 / Windows x64로 검증했습니다. GitHub Actions의 Windows·Ubuntu·macOS 자동 테스트와 Windows 패키지 빌드가 통과했습니다. 다른 OS의 대화형 설치·화면 사용과 Docker 실행은 미검증입니다.
 
 ```bash
 git clone https://github.com/jaeheumra-prog/p201-studio-engine.git
@@ -132,3 +132,5 @@ API 문서: 실행 중인 앱의 `/docs`. 프로토콜: `/api/schemas`. 예제 �
 프리뷰는 **1280×720**, 타임라인 FPS를 사용합니다. 샷의 화면비·렌즈·길이 값은 연출 의도이며 모델의 물리적 정확도를 보장하지 않습니다. 등록된 오디오는 트림·게인·페이드를 반영해 AAC stereo로 믹싱하며, 오디오가 없으면 무음입니다. 자세한 사용법은 [오디오 안내](docs/AUDIO.md)를 참고하세요.
 
 코드는 [MIT License](LICENSE), 의존성은 [제3자 고지](THIRD_PARTY_NOTICES.md)를 따릅니다. 사용자 미디어와 자산의 권리는 원권리자에게 있습니다.
+
+GitHub 업로드 시 자동 검증 기록: [Windows·Ubuntu·macOS 및 Windows 패키지 빌드 성공](https://github.com/jaeheumra-prog/p201-studio-engine/actions/runs/52082817052). 이 기록은 해당 코드 커밋의 자동 검사이며 실제 모델 생성과 다른 기기의 대화형 사용 검증은 별개입니다.
